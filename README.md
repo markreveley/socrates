@@ -1,7 +1,7 @@
 ---
 title: "socrates — charter"
 date: 2026-08-05
-status: plan 0001 built — MVP harness usable, acceptance walked
+status: plan 0001 built — MVP harness usable, acceptance walked; plan 0007 proposed — authoring, piloted in direction
 ---
 
 # socrates
@@ -57,6 +57,8 @@ carries only the artifact (D6): renders pipe clean. Exit codes: `0` ok ·
 `1` gate-rejected · `2` usage/environment · `3` verify mismatch. The
 complete interface is [`spec/cli-v0.md`](spec/cli-v0.md); worked walks with
 exact expected output are [`spec/scenarios-v0.md`](spec/scenarios-v0.md).
+The form an author writes by hand, read as input rather than printed, is
+[`spec/authoring-v0.md`](spec/authoring-v0.md) (plan 0007).
 
 ```
 socrates init                         # create the store; opens exchange 1
@@ -95,6 +97,7 @@ ratification.
 | [0004](plans/0004-agency.md) | acts, policy, the verifier, runtime evolution | deferred |
 | [0005](plans/0005-surfaces.md) | neovim, then a language server | deferred |
 | [0006](plans/0006-instrumentation.md) | evals and the canary | deferred |
+| [0007](plans/0007-authoring-and-the-dag.md) | writing statements directly; one record with artifact-dag | **proposed — piloting** |
 
 Canon (operator-authored, verbatim, annotated):
 [purpose](canon/purpose.md) ·
