@@ -1,6 +1,6 @@
 ---
 title: "Plan 0007 — authoring, and one record with artifact-dag"
-status: in force 2026-12-04 — the operator chose the full move (D9) and ratified D7, D8 and D10; the gate is built here (step 3 done)
+status: in force 2026-12-04 — the operator chose the full move (D9) and ratified D7, D8, D10 and D12; the gate is built here (step 3 done)
 date: 2026-12-03
 ---
 
@@ -57,15 +57,15 @@ statement with an `against` link, in a `proposals/1` file.
 **D6.** *Replaced by D8.* (A proposal was adopted only by the author writing
 it into an entry.)
 
-**D7. Narrow subjects grow through use; the gate warns only on them.**
-*Ratified by the operator, 2026-12-03.* A subject is a definition. A
-definition that `refines` another is narrow; one that refines nothing is
-broad. A decision on a narrow subject that links to none of the decisions
-already in force on it (by a dependency, `replaces`, `refines` or `against`)
-gets the warning `W_UNLINKED`. Broad subjects (`stratta`, `direction-system`)
-carry too many decisions for the warning to mean anything; a check for them
-was tried in the pilot and dropped (58 hits in a week). New narrow subjects
-are defined where they are first needed:
+**D7. Narrow terms grow through use; the gate warns only on them.**
+*Ratified by the operator, 2026-12-03; restated in terms by D12.* A def
+that `refines` another is narrow; one that refines nothing is broad. A
+decision using a narrow term that links to none of the decisions already in
+force using it (by a dependency, `replaces`, `refines` or `against`) gets the
+warning `W_UNLINKED`. Broad terms (`stratta`) carry too many decisions for
+the warning to mean anything; a check for them was tried in the pilot and
+dropped (58 hits in a week). New narrow terms are defined where they are
+first needed:
 
 ```
 ## observed — What did I find to be true?
@@ -74,16 +74,15 @@ are defined where they are first needed:
 
 ## decided — What do I decide?
 
-[act_1](attest_2) verification goes first, then Mjolnir
-  on: stratta-verification
+[act_1](attest_2) *stratta verification* goes first, then Mjolnir
   done: one change has gone through every link of the chain
 ```
 
-A later decision on `stratta-verification` that links to none of the ones
-in force gets:
+A later decision using *stratta verification* that links to none of the
+ones in force gets:
 
 ```
-W_UNLINKED act_1: 1 decision(s) in force on stratta-verification, none linked
+W_UNLINKED act_1: 1 decision(s) in force using *stratta verification*, none linked
   (replaces, refines, against, or a dependency): claim:2026-12-03-morning-act-1 (warning)
 ```
 
@@ -131,6 +130,18 @@ ordered by the commit that first added them (an uncommitted file comes
 last), and each file must account for every decision still open in the
 files before it (`carry`).
 
+**D12. A def stays definitional; what a statement is about is the terms it
+uses.** *Ratified by the operator, 2026-12-04.* A def fixes what a term
+means, a glossary entry or axiom other statements rest on, as in loadout v0.
+It is not a tag or a subject label. The December 3 spec had also made a def
+the subject of a statement (`on: <def>`), carried over from direction's
+claims layer, where artifact-dag's definition nodes served as subjects; that
+led agents to write defs as labels (`emotional-stability`, `analysis-ban`).
+`on:` is removed. The term rule is checked in authored files: each `*term*`
+in a body must have a def (`E_TERM_UNDEF`), a decision must use at least one
+(`E_NO_TERM`), and export writes each term as a `uses` edge. Nodes carry no
+`subject` field.
+
 ## Steps
 
 1. ~~Pilot in direction~~ — superseded by D9 before it ran a week.
@@ -152,11 +163,8 @@ files before it (`carry`).
 
 ## Not decided
 
-- **What `def` means** (`next.md`, step 1). A def was a definitional statement; D7 and D11 also made it the subject of a statement (`on:`), which led agents to write defs as labels. Whether subjects come from terms used, from a separate field, or stay defs is open.
-
 - Whether a closed decision (done, dropped) gets a node in the record, so
   the viewer can show it closed. Today it lives in the authored files' carry
   answers and in `metrics`.
-- The term rule in authored files.
 - Whether `W_UNLINKED` should also read decisions in committed files not yet
   exported (it reads the `dag/` only).

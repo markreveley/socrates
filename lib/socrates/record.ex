@@ -13,7 +13,7 @@ defmodule Socrates.Record do
   searched for authored files (default: the whole repository).
 
   `check/2` is the gate over one authored file, with what needs the record:
-  references, subjects, carry, the narrow-subject warning (D7) and the
+  references, terms, carry, the narrow-term warning (D7) and the
   frozen check.
   """
 
@@ -207,11 +207,11 @@ defmodule Socrates.Record do
     Enum.any?(refines, &String.starts_with?(&1, "def:"))
   end
 
-  @doc "Decisions in force on a subject: nodes of kind decision, nothing replaced."
-  def decisions_on(r, subject) do
+  @doc "Decisions in force that use a term's def: nodes of kind decision, nothing replaced."
+  def decisions_on(r, def_id) do
     replaced = replaced(r)
 
-    for {id, n} <- r.nodes, n["kind"] == "decision", n["subject"] == subject, not MapSet.member?(replaced, id), do: {id, n}
+    for {id, n} <- r.nodes, n["kind"] == "decision", def_id in List.wrap(n["uses"]), not MapSet.member?(replaced, id), do: {id, n}
   end
 
   ## The gate
@@ -295,7 +295,7 @@ defmodule Socrates.Record do
     per =
       Enum.flat_map(p.statements, fn s ->
         sec = Scheme.section(scheme, s.section)
-        on = s.fields["on"]
+        terms = Authored.terms(s)
         deps = for {"depends", _} <- s.rels, do: true
 
         [
@@ -304,9 +304,9 @@ defmodule Socrates.Record do
           sec != nil and Map.has_key?(sec, "types") and s.type not in sec["types"] &&
             e("E_TYPE_SECTION", s.id, "'#{s.section}' takes #{Enum.join(sec["types"], ", ")}"),
           s.body == "" && e("E_EMPTY", s.id, "no statement"),
-          s.type == "act" and on in [nil, ""] && e("E_NO_SUBJECT", s.id, "a decision needs 'on: <subject>', a definition"),
-          on not in [nil, ""] and not MapSet.member?(known, "def:" <> on) and not Map.has_key?(local_defs, "def:" <> on) &&
-            e("E_UNKNOWN_SUBJECT", s.id, "no def:#{on}; define it ([def_<n>] *term* : …) or use one that exists"),
+          Map.has_key?(s.fields, "on") &&
+            e("E_FIELD", s.id, "'on' is gone: a statement is about the terms it uses; write the term in its body, *like this*"),
+          s.type == "act" and terms == [] && e("E_NO_TERM", s.id, "a decision says what it is about by using a defined term in its body: *term*"),
           s.type == "act" and s.fields["done"] in [nil, "", "?", "??", "???", "tbd", "TBD"] &&
             e("E_NO_DONE", s.id, "a decision states its done state: 'done: <what is true when it is done>'"),
           s.type == "act" and deps == [] && e("E_ACT_NO_DEPS", s.id, "a decision rests on what it follows from: give the ids in ( )"),
@@ -320,11 +320,16 @@ defmodule Socrates.Record do
             e("E_NO_REPLACES", s.id, "a revision names the proposal it replaces: '(replaces claim:<id>)'"),
           s.type == "def" and s.term != nil and Map.has_key?(r.nodes, "def:" <> Authored.slug(s.term)) and
             r.nodes["def:" <> Authored.slug(s.term)]["document"] != document(r, f) &&
-            e("E_DUP_ID", s.id, "def:#{Authored.slug(s.term)} exists; use it in 'on:' or refer to it")
+            e("E_DUP_ID", s.id, "def:#{Authored.slug(s.term)} exists; use the term, *#{s.term}*, or refer to it")
         ]
         |> Enum.filter(& &1)
         |> Kernel.++(
-          for k <- Map.keys(s.fields), k not in Authored.fields(s.type, scheme) do
+          for t <- terms, id = Authored.term_id(t), not MapSet.member?(known, id), not Map.has_key?(local_defs, id) do
+            e("E_TERM_UNDEF", s.id, "term *#{t}* has no def (#{id}); define it ([def_<n>] *#{t}* : …) or use one that exists")
+          end
+        )
+        |> Kernel.++(
+          for k <- Map.keys(s.fields), k != "on", k not in Authored.fields(s.type, scheme) do
             e("E_FIELD", s.id, "'#{k}' is not a field of #{s.type}; its fields are #{Enum.join(Authored.fields(s.type, scheme), ", ")}")
           end
         )
@@ -441,14 +446,13 @@ defmodule Socrates.Record do
   defp narrow_warnings(r, f, local_defs) do
     for s <- f.parsed.statements,
         s.type == "act",
-        on = s.fields["on"],
-        on not in [nil, ""],
-        subject = "def:" <> on,
+        term <- Authored.terms(s),
+        subject = Authored.term_id(term),
         narrow?(r, subject, local_defs),
         linked = MapSet.new(for {_, ref} <- s.rels, do: resolve(f, ref)),
         others = for({id, _} <- decisions_on(r, subject), not MapSet.member?(linked, id), not String.starts_with?(id, "claim:" <> f.stem <> "-"), do: id),
         others != [] do
-      w("W_UNLINKED", s.id, "#{length(others)} decision(s) in force on #{on}, none linked (replaces, refines, against, or a dependency): #{others |> Enum.sort() |> Enum.join(", ")}")
+      w("W_UNLINKED", s.id, "#{length(others)} decision(s) in force using *#{term}*, none linked (replaces, refines, against, or a dependency): #{others |> Enum.sort() |> Enum.join(", ")}")
     end
   end
 end

@@ -12,8 +12,7 @@ defmodule Socrates.AuthoredTest do
 
   ## did — What did I do?
 
-  [did_1] read the stratta plan
-    on: stratta
+  [did_1] read the *stratta* plan
 
   ## observed — What did I find to be true?
 
@@ -25,13 +24,11 @@ defmodule Socrates.AuthoredTest do
 
   ## concluded — What do I conclude?
 
-  [infer_1](did_1) the plan needs a thin chain first
-    on: stratta
+  [infer_1](did_1) the *stratta* plan needs a thin chain first
 
   ## decided — What do I decide?
 
-  [act_1](infer_1) verification goes first
-    on: stratta
+  [act_1](infer_1) *stratta* verification goes first
     done: one change has gone through every link
 
   ## direction — Does any decision change direction.md?
@@ -51,8 +48,7 @@ defmodule Socrates.AuthoredTest do
 
     ## did — What did I do?
 
-    [did_1] drafted the done states
-      on: stratta
+    [did_1] drafted the *stratta* done states
 
     ## observed — What did I find to be true?
 
@@ -68,8 +64,7 @@ defmodule Socrates.AuthoredTest do
 
     ## decided — What do I decide?
 
-    [act_1](did_1) the gate runs on the Mac first
-      on: stratta
+    [act_1](did_1) the *stratta* gate runs on the Mac first
       done: the gate passes on the Mac
 
     ## direction — Does any decision change direction.md?
@@ -118,7 +113,8 @@ defmodule Socrates.AuthoredTest do
       assert p.scheme_id == "journal/1"
       assert Enum.map(p.statements, & &1.id) == ~w(did_1 def_1 infer_1 act_1)
       act = Enum.find(p.statements, &(&1.id == "act_1"))
-      assert act.fields == %{"on" => "stratta", "done" => "one change has gone through every link"}
+      assert act.fields == %{"done" => "one change has gone through every link"}
+      assert Authored.terms(act) == ["stratta"]
       assert act.rels == [{"depends", "infer_1"}]
       assert [{"act_1", "stratta", _}] = p.direction
       d = Enum.find(p.statements, &(&1.id == "def_1"))
@@ -143,26 +139,26 @@ defmodule Socrates.AuthoredTest do
       assert codes(dir, "2026-12-03-a.md") == []
     end
 
-    test "refuses a decision without a done state, reasons or subject", %{tmp_dir: dir} do
+    test "refuses a decision without a done state, reasons or a term", %{tmp_dir: dir} do
       record(dir)
-      text = String.replace(@morning, "[act_1](infer_1) verification goes first\n  on: stratta\n  done: one change has gone through every link", "[act_1] verification goes first")
+      text = String.replace(@morning, "[act_1](infer_1) *stratta* verification goes first\n  done: one change has gone through every link", "[act_1] verification goes first")
       write(dir, "2026-12-03-a.md", text)
       c = codes(dir, "2026-12-03-a.md")
-      assert "E_NO_DONE" in c and "E_ACT_NO_DEPS" in c and "E_NO_SUBJECT" in c
+      assert "E_NO_DONE" in c and "E_ACT_NO_DEPS" in c and "E_NO_TERM" in c
     end
 
-    test "refuses a challenge with no 'against', an unknown subject, and sections out of order", %{tmp_dir: dir} do
+    test "refuses a challenge with no 'against', an undefined term, and sections out of order", %{tmp_dir: dir} do
       record(dir)
       text =
         @morning
         |> String.replace("## challenged — What pushes against something I hold?\n\nnone", "## challenged — What pushes against something I hold?\n\n[attest_1] it may not work")
-        |> String.replace("  on: stratta\n  done:", "  on: nowhere\n  done:")
+        |> String.replace("*stratta* verification goes first", "*nowhere* verification goes first")
 
       write(dir, "2026-12-03-a.md", text)
       c = codes(dir, "2026-12-03-a.md")
-      assert "E_NO_AGAINST" in c and "E_UNKNOWN_SUBJECT" in c
+      assert "E_NO_AGAINST" in c and "E_TERM_UNDEF" in c
 
-      swapped = String.replace(@morning, "## did — What did I do?\n\n[did_1] read the stratta plan\n  on: stratta\n\n", "") <> "\n## did — What did I do?\n\nnone\n"
+      swapped = String.replace(@morning, "## did — What did I do?\n\n[did_1] read the *stratta* plan\n\n", "") <> "\n## did — What did I do?\n\nnone\n"
       write(dir, "2026-12-03-a.md", swapped)
       assert "E_SECTION" in codes(dir, "2026-12-03-a.md")
     end
@@ -177,6 +173,14 @@ defmodule Socrates.AuthoredTest do
       refute "E_CARRY" in codes(dir, "2026-12-03-a-evening.md")
     end
 
+    test "'on:' is refused: a statement is about the terms it uses", %{tmp_dir: dir} do
+      record(dir)
+      write(dir, "2026-12-03-a.md", String.replace(@morning, "  done: one change", "  on: stratta\n  done: one change"))
+      {_f, findings} = Record.check(Record.load(dir), Path.join([dir, "j", "2026-12-03-a.md"]))
+      assert [{:error, "E_FIELD", "act_1", d}] = findings
+      assert d =~ "'on' is gone"
+    end
+
     test "files of one day go in the order git added them, not by name", %{tmp_dir: dir} do
       record(dir)
       # "b-morning" sorts after "a-evening" by name but was committed first.
@@ -189,19 +193,19 @@ defmodule Socrates.AuthoredTest do
       assert codes(dir, "2026-12-03-a-evening.md") == []
     end
 
-    test "warns on an unlinked decision only when its subject is narrow (D7)", %{tmp_dir: dir} do
+    test "warns on an unlinked decision only when a term it uses is narrow (D7)", %{tmp_dir: dir} do
       record(dir)
       narrow =
         String.replace(@morning, "[def_1] *stratta* : the product being built",
           "[def_1] *stratta* : the product being built\n[def_2](refines def:stratta) *stratta verification* : checking stratta's changes")
-        |> String.replace("  on: stratta\n  done:", "  on: stratta-verification\n  done:")
+        |> String.replace("*stratta* verification goes first", "*stratta verification* goes first")
 
       write(dir, "2026-12-03-b-morning.md", narrow)
       commit(dir, "morning")
       # the warning reads decisions in the dag, so the morning is exported first
       assert {0, _} = cli(["export", "--record", dir, Path.join([dir, "j", "2026-12-03-b-morning.md"])])
       commit(dir, "nodes")
-      ev = evening("claim:2026-12-03-b-morning-act-1 open") |> String.replace("  on: stratta\n  done:", "  on: stratta-verification\n  done:")
+      ev = evening("claim:2026-12-03-b-morning-act-1 open") |> String.replace("the *stratta* gate", "the *stratta verification* gate")
       write(dir, "2026-12-03-a-evening.md", ev)
       assert codes(dir, "2026-12-03-a-evening.md") == ["W_UNLINKED"]
 
@@ -227,6 +231,9 @@ defmodule Socrates.AuthoredTest do
       assert act =~ "id: claim:2026-12-03-a-act-1"
       assert act =~ "depends_on: [claim:2026-12-03-a-infer-1]"
       assert act =~ "ratified: mark"
+      assert act =~ "uses: [def:stratta]"
+      assert act =~ ~s(title: "stratta verification goes first")
+      refute act =~ "subject:"
       assert File.exists?(Path.join(dir, "dag/definitions/stratta.md"))
 
       commit(dir, "nodes")
@@ -244,12 +251,10 @@ defmodule Socrates.AuthoredTest do
 
   ## proposed — What does the agent propose?
 
-  [infer_1](claim:2026-12-03-a-act-1) the chain needs a done state per link
-    on: stratta
+  [infer_1](claim:2026-12-03-a-act-1) the *stratta* chain needs a done state per link
     said_by: claude
 
-  [act_1](infer_1) agree each link's done state before starting
-    on: stratta
+  [act_1](infer_1) agree each *stratta* link's done state before starting
     done: a list of links, each with its done state
     said_by: claude
 
@@ -312,7 +317,7 @@ defmodule Socrates.AuthoredTest do
             "ruling" => "revised",
             "at" => "2026-12-04T10:02:00Z",
             "revision" =>
-              "[act_1](claim:2026-12-04-thread-infer-1, replaces claim:2026-12-04-thread-act-1) agree the done states with Claude before the first change\n  on: stratta\n  done: the done states are in stratta's next.md"
+              "[act_1](claim:2026-12-04-thread-infer-1, replaces claim:2026-12-04-thread-act-1) agree the done states with Claude before the first *stratta* change\n  done: the done states are in stratta's next.md"
           }
         }
       }
@@ -336,7 +341,7 @@ defmodule Socrates.AuthoredTest do
     test "revisions go only to a folder the record reads", %{tmp_dir: dir} do
       File.write!(Path.join(dir, "socrates.json"), ~s({"name":"rec","operator":"mark","dag":"dag","authored":["j"],"rulings":"elsewhere"}))
       json = Path.join(dir, "rulings.json")
-      File.write!(json, JSON.encode!(%{"rulings" => %{"claim:2026-12-04-thread-act-1" => %{"ruling" => "revised", "revision" => "[act_1](replaces claim:2026-12-04-thread-act-1, claim:2026-12-04-thread-infer-1) x y\n  on: stratta\n  done: z"}}}))
+      File.write!(json, JSON.encode!(%{"rulings" => %{"claim:2026-12-04-thread-act-1" => %{"ruling" => "revised", "revision" => "[act_1](replaces claim:2026-12-04-thread-act-1, claim:2026-12-04-thread-infer-1) *stratta* x y\n  done: z"}}}))
       assert {1, out} = cli(["rule", "--record", dir, json])
       assert out =~ "not under 'authored'"
       refute File.exists?(Path.join(dir, "elsewhere"))
@@ -344,7 +349,7 @@ defmodule Socrates.AuthoredTest do
 
     test "a revision that does not replace its proposal is not written", %{tmp_dir: dir} do
       json = Path.join(dir, "rulings.json")
-      File.write!(json, JSON.encode!(%{"rulings" => %{"claim:2026-12-04-thread-act-1" => %{"ruling" => "revised", "revision" => "[act_1](claim:2026-12-04-thread-infer-1) something else\n  on: stratta\n  done: x"}}}))
+      File.write!(json, JSON.encode!(%{"rulings" => %{"claim:2026-12-04-thread-act-1" => %{"ruling" => "revised", "revision" => "[act_1](claim:2026-12-04-thread-infer-1) *stratta* something else\n  done: x"}}}))
       assert {1, out} = cli(["rule", "--record", dir, json])
       assert out =~ "does not replace it"
       refute File.exists?(Path.join(dir, "j/2026/rulings"))

@@ -9,8 +9,7 @@ defmodule Socrates.Authored do
 
       ## decided — What do I decide?
 
-      [act_1](attest_2, against claim:x) verification goes first
-        on: stratta-verification
+      [act_1](attest_2, against claim:x) *stratta verification* goes first
         done: the first change is verified
   """
 
@@ -24,11 +23,11 @@ defmodule Socrates.Authored do
     "supports" => "supports"
   }
   @fields %{
-    "act" => ~w(on done by to title),
-    "did" => ~w(on evidence title),
-    "attest" => ~w(kind on title),
-    "infer" => ~w(on title),
-    "ref" => ~w(at on title),
+    "act" => ~w(done by to title),
+    "did" => ~w(evidence title),
+    "attest" => ~w(kind title),
+    "infer" => ~w(title),
+    "ref" => ~w(at title),
     "def" => ~w(title)
   }
   @agent_fields ~w(said_by source)
@@ -78,6 +77,17 @@ defmodule Socrates.Authored do
 
   @doc "A statement's claim id, from its file's name and its local id."
   def claim_id(stem, local), do: "claim:" <> stem <> "-" <> String.replace(local, "_", "-")
+
+  @doc """
+  The terms a statement uses: every `*…*` span in its body (loadout v0's term
+  rule). A def's own coined term, before the colon, is not a use.
+  """
+  def terms(%{type: "def", def_body: b}) when is_binary(b), do: Socrates.Statement.terms_in(b)
+  def terms(%{type: "def"}), do: []
+  def terms(%{body: b}), do: Socrates.Statement.terms_in(b)
+
+  @doc "The def a term resolves to."
+  def term_id(term), do: "def:" <> slug(term)
 
   def slug(s), do: s |> String.downcase() |> String.replace(~r/[^a-z0-9]+/, "-") |> String.trim("-")
 

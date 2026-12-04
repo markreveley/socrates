@@ -114,10 +114,10 @@ defmodule Socrates.RecordCLI do
       f = Record.file(r, path)
       d0 = Date.from_iso8601!(f.date || Date.to_iso8601(Date.utc_today()))
 
-      for s <- f.parsed.statements, s.type == "act", on = s.fields["on"], on not in [nil, ""] do
-        IO.puts("#{s.id} (#{on}): #{s.body}")
+      for s <- f.parsed.statements, s.type == "act", term <- Authored.terms(s) do
+        IO.puts("#{s.id} (*#{term}*): #{s.body}")
 
-        Record.decisions_on(r, "def:" <> on)
+        Record.decisions_on(r, Authored.term_id(term))
         |> Enum.map(fn {id, n} -> {id, n, age(d0, n["made"])} end)
         |> Enum.filter(fn {_, _, a} -> a != nil and a >= 0 and a <= days end)
         |> Enum.sort_by(fn {_, n, _} -> n["made"] end, :desc)
@@ -372,6 +372,10 @@ defmodule Socrates.RecordCLI do
           Map.update(acc, key, [t], &(&1 ++ [t]))
         end)
 
+      # the terms the statement uses are `uses` edges to their defs
+      term_defs = for t <- Authored.terms(s), do: Authored.term_id(t)
+      edges = if term_defs == [], do: edges, else: Map.update(edges, "uses", term_defs, &Enum.uniq(term_defs ++ &1))
+
       said_by = if operator, do: r.operator, else: Map.get(s.fields, "said_by", "agent")
 
       common =
@@ -394,7 +398,6 @@ defmodule Socrates.RecordCLI do
             {"type", "claim"},
             {"title", q(title(s))},
             {"subtype", s.type},
-            {"subject", s.fields["on"] && "def:" <> s.fields["on"]},
             {"tags", list([tag])}
           ] ++
             for(k <- ~w(done by to at evidence), s.fields[k] not in [nil, ""], do: {k, if(k == "by", do: s.fields[k], else: q(s.fields[k]))}) ++ for(k <- ~w(uses depends_on supports contradicts refines supersedes), edges[k], do: {k, list(edges[k])})
@@ -421,11 +424,14 @@ defmodule Socrates.RecordCLI do
     end)
   end
 
+  # A title is for viewers: the body without the term marks.
   defp title(s) do
+    body = Regex.replace(~r/\*([^*\n]+)\*/, s.body, "\\1")
+
     cond do
       s.fields["title"] -> s.fields["title"]
-      String.length(s.body) <= 90 -> s.body
-      true -> (s.body |> String.slice(0, 87) |> String.split(" ") |> Enum.drop(-1) |> Enum.join(" ")) <> " …"
+      String.length(body) <= 90 -> body
+      true -> (body |> String.slice(0, 87) |> String.split(" ") |> Enum.drop(-1) |> Enum.join(" ")) <> " …"
     end
   end
 
@@ -484,10 +490,11 @@ defmodule Socrates.RecordCLI do
     live = Enum.reject(against, fn {a, b} -> MapSet.member?(replaced, a) or MapSet.member?(replaced, b) end)
     IO.puts("challenges: #{length(against)} against-links; #{length(live)} still standing (neither side replaced)")
 
-    did = for {_, s} <- stmts, s.type == "did", do: s.fields["on"] || "(no subject)"
+    did =
+      for {_, s} <- stmts, s.type == "did", t <- (case Authored.terms(s) do [] -> ["(no term)"]; ts -> ts end), do: t
 
     if did != [] do
-      IO.puts("work recorded (did), by subject: " <>
+      IO.puts("work recorded (did), by term: " <>
                 (did |> Enum.frequencies() |> Enum.sort_by(&(-elem(&1, 1))) |> Enum.map_join(", ", fn {k, v} -> "#{k} #{v}" end)))
     end
 

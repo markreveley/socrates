@@ -23,8 +23,7 @@ scheme: journal/1
 
 ## observed — What did I find to be true?
 
-[attest_4] Gray Swan acknowledged my rejected break was a bug
-  on: security
+[attest_4] Gray Swan acknowledged my rejected break was a bug in its *red teaming* event
 [attest_5] as I present now, I was not admitted to the Mox safety event
 
 ## challenged — What pushes against something I hold?
@@ -59,6 +58,25 @@ scheme: journal/1
 The six of loadout v0, unchanged: `def`, `ref`, `attest`, `infer`, `act`,
 `did`. A def is written `[def_<n>] *term* : what it means`.
 
+A def is a definitional statement: it fixes what a term means, and other
+statements rest on it. It is not a tag or a category (plan 0007, D12).
+
+## Terms
+
+Loadout v0's term rule holds in authored files. In a body, `*…*` is
+reserved for terms: each span is a use of a term, and emphasis is written
+without asterisks. A term resolves to the def whose term has the same slug
+(`*Stratta verification*` and `*stratta verification*` both resolve to
+`def:stratta-verification`), defined in the same file or anywhere in the
+record. A def's own term, before the colon, is not a use; terms in its
+meaning are.
+
+What a statement is about is the terms it uses. There is no subject field:
+a decision on stratta verification says so in its words,
+`[act_1](attest_2) *stratta verification* goes first`. A decision must use
+at least one term. Export writes each term used as a `uses` edge to its def,
+and `related`, `metrics` and the narrow-term warning read those edges.
+
 ## References and relations
 
 Inside the parentheses, comma-separated. Each is an id, optionally preceded
@@ -86,7 +104,6 @@ ends both still hold is the **tension** the record carries.
 
 | field | on | means |
 |---|---|---|
-| `on` | any but def; required on `act` | the subject: a `def:` slug |
 | `done` | `act`, required | what is true when it is done |
 | `by` | `act` | the date it is due, `YYYY-MM-DD` |
 | `to` | `act` | who will see the result |
@@ -119,7 +136,8 @@ names.
 | `E_ACT_NO_DEPS` | an `act` that rests on nothing: the is/ought bridge of canon's practical syllogism, enforced |
 | `E_INFER_NO_DEPS` | an `infer` drawn from nothing |
 | `E_NO_DONE` | an `act` without a done state (`?`, `???` and `tbd` are not one) |
-| `E_NO_SUBJECT`, `E_UNKNOWN_SUBJECT` | an `act` with no `on`, or an `on` that is not a definition |
+| `E_TERM_UNDEF` | a `*term*` with no def in the file or the record (loadout v0's code) |
+| `E_NO_TERM` | an `act` that uses no term, so says nothing of what it is about |
 | `E_REF_NO_ORIGIN` | a `ref` with no `at` |
 | `E_NO_AGAINST` | a statement under a challenge question that pushes against nothing |
 | `E_DEF_FORM` | a def not written `*term* : what it means` |
@@ -131,7 +149,7 @@ One warning, which does not refuse the file:
 
 | code | warns |
 |---|---|
-| `W_UNLINKED` | a decision on a narrow subject (a def that `refines` another) that links to none of the decisions in force on it (D7) |
+| `W_UNLINKED` | a decision using a narrow term (a def that `refines` another) that links to none of the decisions in force using it (D7) |
 
 The gate checks form. Whether two decisions conflict in meaning is not form:
 that is a judgment, so a reader (an agent) proposes it as a statement with an
@@ -147,8 +165,7 @@ format (its SCHEMA, "Statements"):
 | `id` | `claim:<file stem>-<type>-<n>`; a def is `def:<slug of term>` |
 | `subtype` | the type |
 | `kind` | `act` decision, `did` fact, `infer` belief, `ref` fact, `attest` its `kind` field |
-| `subject` | `on` |
-| edges | the references, by the table above |
+| edges | the references, by the table above, and a `uses` edge to the def of each term the body uses |
 | `done`, `by`, `to`, `at`, `evidence` | the fields of the same name |
 | `said_by`, `made` | the operator (or an agent scheme's `said_by`), the file's date |
 | `document`, `section`, `order` | the file, the question, the line |
@@ -197,14 +214,13 @@ like any other, so the revision is ratified and supersedes the proposal.
 ```json
 {"rulings": {
   "claim:2026-12-04-thread-act-1": {"ruling": "revised", "at": "2026-12-04T10:02:00Z",
-    "revision": "[act_1](claim:2026-12-04-thread-infer-1, replaces claim:2026-12-04-thread-act-1) agree the done states first\n  on: stratta\n  done: they are in stratta's next.md"},
+    "revision": "[act_1](claim:2026-12-04-thread-infer-1, replaces claim:2026-12-04-thread-act-1) agree the done states for *stratta* first\n  done: they are in stratta's next.md"},
   "claim:2026-12-04-thread-infer-1": {"ruling": "accepted", "at": "2026-12-04T10:00:00Z"}
 }}
 ```
 
 ## Not in v0
 
-- The term rule (`*x*` as a term use) is not checked in authored files.
 - Bodies are one line.
 - A scheme's prose section is not decomposed by the gate; a model may
   propose statements from it, which land `proposed`.
