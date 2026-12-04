@@ -75,7 +75,7 @@ defmodule Socrates.CLI do
 
     over a record (a repository with a dag/ folder; --record DIR, default .):
       check <file>...           the gate on authored files
-      export <file>...          the gate, then the files' statements written into dag/
+      export [<file>...]        the gate, then the files' statements written into dag/ (no files: all pending)
       new [--scheme S] [--date D]  a blank authored file, open decisions listed
       related <file> [--days N] decisions in force beside the file's decisions
       metrics                   numbers across the record's authored files

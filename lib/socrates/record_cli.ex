@@ -4,7 +4,8 @@ defmodule Socrates.RecordCLI do
   and written into the record's `dag/` as artifact-dag nodes.
 
       socrates check   [--record DIR] <file>...   the gate; exit 1 on any error
-      socrates export  [--record DIR] <file>...   the gate, then the nodes written
+      socrates export  [--record DIR] [<file>...] the gate, then the nodes written;
+                                                  no files: every committed file not yet written
       socrates new     [--record DIR] [--scheme S] [--date D]   a blank file
       socrates related [--record DIR] [--days N] <file>   decisions beside its decisions
       socrates metrics [--record DIR]             numbers across the authored files
@@ -44,7 +45,21 @@ defmodule Socrates.RecordCLI do
   end
 
   defp command("check", _r, [], _), do: usage("socrates check [--record DIR] <file>...")
-  defp command("export", _r, [], _), do: usage("socrates export [--record DIR] <file>...")
+  defp command("export", r, [], _) do
+    pending =
+      for f <- r.files,
+          Record.written(r, f) == %{},
+          git(r, ["ls-files", "--", f.rel]) != "",
+          git(r, ["status", "--porcelain", "--", f.rel]) == "",
+          do: f.path
+
+    if pending == [] do
+      err("nothing to export: every committed authored file is written")
+      0
+    else
+      command("export", r, pending, [])
+    end
+  end
   defp command("related", _r, [], _), do: usage("socrates related [--record DIR] [--days N] <file>")
 
   defp command("check", r, files, _) do

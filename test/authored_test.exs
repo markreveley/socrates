@@ -271,6 +271,21 @@ defmodule Socrates.AuthoredTest do
       :ok
     end
 
+    test "export with no files writes every committed file not yet written", %{tmp_dir: dir} do
+      write(dir, "2026-12-05-b.md", String.replace(@proposals, "claim:2026-12-03-a-act-1", "claim:2026-12-04-thread-act-1"))
+      write(dir, "2026-12-05-c.md", @proposals)
+      commit(dir, "b and c")
+      File.write!(Path.join([dir, "j", "2026-12-05-d.md"]), @proposals)
+      assert {0, _} = cli(["export", "--record", dir])
+      assert File.exists?(Path.join(dir, "dag/claims/2026-12-05/2026-12-05-b-act-1.md"))
+      assert File.exists?(Path.join(dir, "dag/claims/2026-12-05/2026-12-05-c-act-1.md"))
+      refute File.exists?(Path.join(dir, "dag/claims/2026-12-05/2026-12-05-d-act-1.md"))
+      commit(dir, "nodes")
+      File.rm!(Path.join([dir, "j", "2026-12-05-d.md"]))
+      assert {0, out} = cli(["export", "--record", dir])
+      assert out =~ "nothing to export"
+    end
+
     test "proposals are written unratified, with their done state", %{tmp_dir: dir} do
       act = File.read!(Path.join(dir, "dag/claims/2026-12-04/2026-12-04-thread-act-1.md"))
       refute act =~ "ratified:"

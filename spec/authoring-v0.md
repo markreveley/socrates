@@ -180,7 +180,8 @@ uncommitted files come last. A reference to an earlier file's statement, and
 the carry a file owes, follow that order.
 
 Export needs the file committed and passing the gate; it writes every node,
-then lists them. Exporting a file already written does nothing.
+then lists them. Exporting a file already written does nothing. `export`
+with no files exports every committed authored file not yet written.
 
 ## Rulings (D8)
 
