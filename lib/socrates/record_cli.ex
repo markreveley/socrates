@@ -191,6 +191,12 @@ defmodule Socrates.RecordCLI do
   # Each revision is the operator's own text in the notation. Their local ids
   # are renumbered so that several revisions share one file.
   defp write_revisions(r, revisions) do
+    do_write_revisions(r, revisions)
+  catch
+    :outside -> :error
+  end
+
+  defp do_write_revisions(r, revisions) do
     date = Date.to_iso8601(Date.utc_today())
     {blocks, _} =
       Enum.map_reduce(revisions, %{}, fn {id, v}, used ->
@@ -200,6 +206,13 @@ defmodule Socrates.RecordCLI do
     case Enum.filter(blocks, &match?({:error, _}, &1)) do
       [] ->
         dir = Path.join(r.root, Record.rulings_dir(r, date))
+        rel_dir = Path.relative_to(dir, r.root)
+
+        unless Enum.any?(r.authored, &(&1 == "." or rel_dir == &1 or String.starts_with?(rel_dir, String.trim_trailing(&1, "/") <> "/"))) do
+          err("#{rel_dir}: not under 'authored' in socrates.json (#{Enum.join(r.authored, ", ")}); set 'rulings' to a folder there")
+          throw(:outside)
+        end
+
         path = free_path(dir, date <> "-rulings")
         File.mkdir_p!(dir)
         body = Enum.map_join(blocks, "\n", fn {:ok, text} -> text end)

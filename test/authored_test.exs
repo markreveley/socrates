@@ -318,6 +318,15 @@ defmodule Socrates.AuthoredTest do
       assert node =~ "ratified: mark"
     end
 
+    test "revisions go only to a folder the record reads", %{tmp_dir: dir} do
+      File.write!(Path.join(dir, "socrates.json"), ~s({"name":"rec","operator":"mark","dag":"dag","authored":["j"],"rulings":"elsewhere"}))
+      json = Path.join(dir, "rulings.json")
+      File.write!(json, JSON.encode!(%{"rulings" => %{"claim:2026-12-04-thread-act-1" => %{"ruling" => "revised", "revision" => "[act_1](replaces claim:2026-12-04-thread-act-1, claim:2026-12-04-thread-infer-1) x y\n  on: stratta\n  done: z"}}}))
+      assert {1, out} = cli(["rule", "--record", dir, json])
+      assert out =~ "not under 'authored'"
+      refute File.exists?(Path.join(dir, "elsewhere"))
+    end
+
     test "a revision that does not replace its proposal is not written", %{tmp_dir: dir} do
       json = Path.join(dir, "rulings.json")
       File.write!(json, JSON.encode!(%{"rulings" => %{"claim:2026-12-04-thread-act-1" => %{"ruling" => "revised", "revision" => "[act_1](claim:2026-12-04-thread-infer-1) something else\n  on: stratta\n  done: x"}}}))
