@@ -13,3 +13,6 @@ socrates-*.tar
 
 # ExUnit :tmp_dir scratch (test stores live here, never in the repo)
 /tmp/
+
+# notes that stay on one machine (repo-template R2)
+LOCAL.md
