@@ -1,7 +1,7 @@
 ---
 title: "Authoring v0 — writing statements directly"
-status: normative for the pilot (plan 0007); the reference gate is direction's bin/journal.py until the gate is ported here (plan 0007, step 3)
-date: 2026-12-03
+status: normative (plan 0007); the gate is `socrates check`, `export` and the rulings commands (lib/socrates/record*.ex)
+date: 2026-12-03, revised 2026-12-04
 ---
 
 # Authoring v0
@@ -9,11 +9,12 @@ date: 2026-12-03
 The text form an author writes by hand: the same bracket notation `render`
 prints, read back as input. Writing it is decomposing your own prose
 yourself, so what you write is ratified as written (plan 0007, D2). A model's
-decomposition of prose is the same notation, and lands `proposed`.
+decomposition of prose is the same notation, under an agent scheme, and
+lands `proposed` until the operator rules on it (D8).
 
-This spec covers one file holding one author's statements under a
-**scheme**: a fixed, versioned list of questions (D4). The first scheme is
-direction's daily journal, `journal/1`.
+This spec covers files of statements under a **scheme**: a fixed, versioned
+list of questions (D4), and the **record** they are written into: a
+repository with a `socrates.json` and an artifact-dag folder.
 
 ## A file
 
@@ -73,8 +74,8 @@ by a relation:
 | `def:<slug>` | uses the term | `uses` |
 
 An id is local (`attest_2`, in this file), a claim in the record
-(`claim:<slug>`, including one written from an earlier authored file:
-`claim:<date>-<type>-<n>`), or a definition (`def:<slug>`).
+(`claim:<slug>`, including a statement of an earlier authored file:
+`claim:<file stem>-<type>-<n>`), or a definition (`def:<slug>`).
 
 The relations are a loadout growth (plan 0007, D3). They exist so that a
 challenge is part of the graph and not a note: `against` is how one
@@ -93,6 +94,7 @@ ends both still hold is the **tension** the record carries.
 | `at` | `ref`, required | where it points: a URL or a path |
 | `kind` | `attest` | a label: fact (default), belief, feeling, want |
 | `title` | any | a short title for viewers; the body is used when absent |
+| `said_by`, `source` | any, agent schemes only | who said it, and where |
 
 ## The gate
 
@@ -120,7 +122,16 @@ names.
 | `E_NO_SUBJECT`, `E_UNKNOWN_SUBJECT` | an `act` with no `on`, or an `on` that is not a definition |
 | `E_REF_NO_ORIGIN` | a `ref` with no `at` |
 | `E_NO_AGAINST` | a statement under a challenge question that pushes against nothing |
-| `E_DIRECTION`, `E_CARRY` | scheme-specific answers in the wrong form (see the scheme) |
+| `E_DEF_FORM` | a def not written `*term* : what it means` |
+| `E_NO_REPLACES` | a statement under a revision question (`rulings/1`) that replaces nothing |
+| `E_DIRECTION`, `E_CARRY` | scheme-specific answers in the wrong form; for carry, a decision open in an earlier file and not accounted for |
+| `E_FROZEN` | a file whose nodes are written and whose statements now differ from them (D10) |
+
+One warning, which does not refuse the file:
+
+| code | warns |
+|---|---|
+| `W_UNLINKED` | a decision on a narrow subject (a def that `refines` another) that links to none of the decisions in force on it (D7) |
 
 The gate checks form. Whether two decisions conflict in meaning is not form:
 that is a judgment, so a reader (an agent) proposes it as a statement with an
@@ -133,17 +144,62 @@ format (its SCHEMA, "Statements"):
 
 | node field | from |
 |---|---|
-| `id` | `claim:<date>-<type>-<n>`; a def is `def:<slug of term>` |
+| `id` | `claim:<file stem>-<type>-<n>`; a def is `def:<slug of term>` |
 | `subtype` | the type |
 | `kind` | `act` decision, `did` fact, `infer` belief, `ref` fact, `attest` its `kind` field |
 | `subject` | `on` |
 | edges | the references, by the table above |
-| `said_by`, `made` | the author, the file's date |
-| `ratified` | `<author>, <the file's date>` (D2) |
+| `done`, `by`, `to`, `at`, `evidence` | the fields of the same name |
+| `said_by`, `made` | the operator (or an agent scheme's `said_by`), the file's date |
+| `document`, `section`, `order` | the file, the question, the line |
+| `sources` | `<record> at <commit>, line <n>` |
+| `ratified` | operator schemes: `<operator>, <the file's date>` (D2); agent schemes: none, until a ruling |
+| `rejected` | written by a ruling only: `<operator>, <date>` |
 | body | the statement's body, verbatim |
 
-Fields not in the node (`done`, `by`, `to`, `evidence`, `at`) stay in the
-file, which is the source and wins (direction POLICY P28).
+Definitions go to `<dag>/definitions/<slug>.md`, claims to
+`<dag>/claims/<date>/<file stem>-<type>-<n>.md`. The file is the source and
+wins; it is frozen once written (D10).
+
+## The record
+
+A repository with `socrates.json` at its root:
+
+| key | means | default |
+|---|---|---|
+| `name` | the prefix of each node's `document` and source | the folder's name |
+| `operator` | who an operator scheme's statements are ratified by | `operator` |
+| `dag` | the artifact-dag folder | `dag` |
+| `authored` | folders searched for authored files | `["."]` |
+| `rulings` | where `rule` writes revisions; `{yyyy}`, `{mm}`, `{date}` are filled in | `rulings` |
+
+An authored file is any `.md` under `authored` whose first line is a scheme
+line, outside the `dag` folder and dot-folders. Its name starts with its
+date. Files are ordered by date, then by the commit that first added them;
+uncommitted files come last. A reference to an earlier file's statement, and
+the carry a file owes, follow that order.
+
+Export needs the file committed and passing the gate; it writes every node,
+then lists them. Exporting a file already written does nothing.
+
+## Rulings (D8)
+
+A proposed node is accepted (`ratified:` is written into it), rejected
+(`rejected:`), or revised. A revision is the operator's statement in the
+notation, with `replaces <the proposal's id>`; `socrates rule` renumbers the
+revisions it is given and writes them into one `rulings/1` file, refused
+whole if any revision fails the gate. That file is committed and exported
+like any other, so the revision is ratified and supersedes the proposal.
+
+`socrates rule <file>` reads the viewer's output:
+
+```json
+{"rulings": {
+  "claim:2026-12-04-thread-act-1": {"ruling": "revised", "at": "2026-12-04T10:02:00Z",
+    "revision": "[act_1](claim:2026-12-04-thread-infer-1, replaces claim:2026-12-04-thread-act-1) agree the done states first\n  on: stratta\n  done: they are in stratta's next.md"},
+  "claim:2026-12-04-thread-infer-1": {"ruling": "accepted", "at": "2026-12-04T10:00:00Z"}
+}}
+```
 
 ## Not in v0
 
@@ -161,5 +217,15 @@ retires questions. Files are never rewritten into a newer scheme. Numbers
 compare across versions by question id, so a change shows as a mismatch only
 on the questions that changed (D4).
 
-`journal/1` is defined in direction's
-`md/plans/2026-12-03-structured-journal/structured-journal.md`.
+The schemes are in [`schemes/`](../schemes/):
+
+| scheme | author | questions |
+|---|---|---|
+| `journal/1` | operator | did, observed, challenged, concluded, decided, direction, carry, notes |
+| `proposals/1` | agent | proposed, notes |
+| `rulings/1` | operator | revised |
+
+A scheme section may set `types` (what it takes), `require_against`,
+`require_replaces`, `may_be_empty`, and `answer`: `statements` (default),
+`direction` (`act_<n>: <line of work>`), `carry`
+(`claim:<id> done|dropped|open (<ids>)`) or `prose`.

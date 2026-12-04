@@ -1,7 +1,7 @@
 ---
 title: "socrates — charter"
 date: 2026-08-05
-status: plan 0001 built — MVP harness usable, acceptance walked; plan 0007 proposed — authoring, piloted in direction
+status: plan 0001 built — MVP harness usable, acceptance walked; plan 0007 in force — authoring; the gate writes direction's record
 ---
 
 # socrates
@@ -97,7 +97,7 @@ ratification.
 | [0004](plans/0004-agency.md) | acts, policy, the verifier, runtime evolution | deferred |
 | [0005](plans/0005-surfaces.md) | neovim, then a language server | deferred |
 | [0006](plans/0006-instrumentation.md) | evals and the canary | deferred |
-| [0007](plans/0007-authoring-and-the-dag.md) | writing statements directly; one record with artifact-dag | **proposed — piloting** |
+| [0007](plans/0007-authoring-and-the-dag.md) | writing statements directly; one record with artifact-dag | **in force — gate built** |
 
 Canon (operator-authored, verbatim, annotated):
 [purpose](canon/purpose.md) ·
