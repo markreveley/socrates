@@ -50,6 +50,7 @@ defmodule Socrates.CLI do
       ["verify" | rest] -> with_store(rest, &cmd_verify/2)
       ["log" | rest] -> with_store(rest, &cmd_log/2)
       ["intake" | rest] -> with_store(rest, &cmd_intake/2)
+      [cmd | rest] when cmd in ~w(check export new related metrics accept reject rule) -> Socrates.RecordCLI.run(cmd, rest)
       [] -> abort(usage_text(), 2)
       [cmd | _] -> abort("unknown command: #{cmd}", 2)
     end
@@ -70,7 +71,16 @@ defmodule Socrates.CLI do
       reject <id>... [--note <text>]  reject proposed statements
       verify                    re-hash archived sources and ref origins
       log [--limit <n>]         journal events, newest last
-      intake <file|->           decompose prose through the gate (inference)\
+      intake <file|->           decompose prose through the gate (inference)
+
+    over a record (a repository with a dag/ folder; --record DIR, default .):
+      check <file>...           the gate on authored files
+      export <file>...          the gate, then the files' statements written into dag/
+      new [--scheme S] [--date D]  a blank authored file, open decisions listed
+      related <file> [--days N] decisions in force beside the file's decisions
+      metrics                   numbers across the record's authored files
+      accept|reject <id>...     rule on proposed nodes
+      rule <rulings.json>       apply rulings copied from the viewer (accept, reject, revise)\
     """
   end
 

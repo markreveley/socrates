@@ -1,0 +1,15 @@
+{
+  "id": "journal/1",
+  "title": "Daily journal",
+  "author": "operator",
+  "sections": [
+    {"id": "did", "question": "What did I do?", "types": ["did"]},
+    {"id": "observed", "question": "What did I find to be true?", "types": ["attest", "ref", "def"]},
+    {"id": "challenged", "question": "What pushes against something I hold?", "types": ["attest", "infer", "ref"], "require_against": true},
+    {"id": "concluded", "question": "What do I conclude?", "types": ["infer"]},
+    {"id": "decided", "question": "What do I decide?", "types": ["act"]},
+    {"id": "direction", "question": "Does any decision change direction.md?", "answer": "direction"},
+    {"id": "carry", "question": "What became of each open decision?", "answer": "carry", "may_be_empty": true},
+    {"id": "notes", "question": "Anything else, in prose.", "answer": "prose"}
+  ]
+}

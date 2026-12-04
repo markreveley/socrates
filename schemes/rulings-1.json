@@ -1,0 +1,8 @@
+{
+  "id": "rulings/1",
+  "title": "Revisions the operator writes in place of proposed statements",
+  "author": "operator",
+  "sections": [
+    {"id": "revised", "question": "What do I write in place of a proposal?", "types": ["attest", "infer", "act", "did", "ref", "def"], "require_replaces": true}
+  ]
+}

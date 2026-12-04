@@ -1,0 +1,9 @@
+{
+  "id": "proposals/1",
+  "title": "Statements an agent proposes, for the operator to accept or revise",
+  "author": "agent",
+  "sections": [
+    {"id": "proposed", "question": "What does the agent propose?", "types": ["attest", "infer", "act", "did", "ref", "def"]},
+    {"id": "notes", "question": "Anything else, in prose.", "answer": "prose"}
+  ]
+}
