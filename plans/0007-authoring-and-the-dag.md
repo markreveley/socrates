@@ -152,6 +152,8 @@ files before it (`carry`).
 
 ## Not decided
 
+- **What `def` means** (`next.md`, step 1). A def was a definitional statement; D7 and D11 also made it the subject of a statement (`on:`), which led agents to write defs as labels. Whether subjects come from terms used, from a separate field, or stay defs is open.
+
 - Whether a closed decision (done, dropped) gets a node in the record, so
   the viewer can show it closed. Today it lives in the authored files' carry
   answers and in `metrics`.
