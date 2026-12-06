@@ -4,7 +4,7 @@
 
 socrates is rebuilt around one rule: a statement exists because the operator ratified its exact words in a thread, and a script, not an agent, turned that line into the statement's file. It replaces the record commands of [plan 0007](../../../plans/0007-authoring-and-the-dag.md) and sets [plan 0008](../../../plans/0008-types-and-records.md) aside.
 
-The operator agreed to D1 to D9 in the thread that wrote this plan, as a design to build. None of it is ratified: how a thing is ratified is what the plan builds. D1 to D9 become statements in the record in step 3; until then they are kept here. Two questions are open, below.
+The operator agreed to D1 to D9 in the thread that wrote this plan, as a design to build. None of it is ratified: how a thing is ratified is what the plan builds. D1 to D9 become statements in the record in step 3; until then they are kept here. One question is open, below.
 
 ## Why this exists
 
@@ -25,7 +25,7 @@ The operator agreed to D1 to D9 in the thread that wrote this plan, as a design 
   - `REJECT <label>`, with the operator's own phrasing after it if he has one, refuses a labelled sentence. An agent answers with that phrasing exactly, or with a restatement that quotes it, under a new label.
 - **D3. A script creates the statements.** It reads a transcript and writes one file per ratified sentence: the exact words, the turn they came from, who worded them (the operator, or the agent that showed them), and what the line says they rest on. Run twice on one transcript, it writes the same files. No agent chooses, rewords or dates anything. A statement is what the script creates from one such line.
 - **D4. The record holds ratified statements only.** A sentence shown under a label and neither ratified nor rejected by the end of its thread is not in the record. The script lists such sentences in a `proposals.md` beside the transcript, so they are kept and nothing can be built on them.
-- **D5. Statements are built only on the record.** A statement may rest only on statements in the record, and a term it marks (`*term*`) must have a definition in the record.
+- **D5. Statements are built only on the record.** A statement may rest only on statements in the record, and a term it marks (`*term*`) must have a definition in the record. An agent marks each term in a sentence it proposes. The script refuses a marked term with no definition. A script cannot tell which other words are terms, so whether an unmarked word needed a definition stays the operator's judgment when he reads the sentence.
 - **D6. A ratified statement never changes.** To change one, the operator ratifies a new statement that says it replaces the old. Only a statement in the record replaces anything.
 - **D7. socrates checks only what a script can check:** that the words are in the transcript at the turn named, that what a statement rests on is in the record, that each marked term is defined, and that nothing in the record has changed.
 - **D8. Every further rule is a ratified statement.** What a decision needs, which types exist, how a rejection is answered: each is added later, one at a time, as a statement the operator ratified, and each check in the program names the statement it enforces. The program's own rules are the first statements in its record.
@@ -46,7 +46,8 @@ One part cannot be ratified through itself, because it has to exist first: the r
 
 ### Conditions
 
-- The transcript the script reads is made by a script from the session's own log. A transcript an agent wrote from the conversation is not read.
+- A transcript is the saved file of a whole thread: every turn of the operator's and every reply of the agent's, word for word. A statement's words are copied from it. The script reads only a transcript that a script made from the log the session itself wrote. That export script exists already, and every thread archived from such a session goes through it. A transcript an agent wrote from the conversation is not read, so a thread held where no such log exists cannot yet be a source of statements.
+- The operator often dictates his turns. The form of the ratify line has to survive dictation: a label can be said aloud, and the spec says exactly how the script reads capitals and punctuation.
 - The order of statements comes from the transcripts, not from git history, so a shallow clone gives the same result.
 - Each check ships with a test that was shown failing first, and the tests run the command from the command line, as a person would.
 
@@ -55,22 +56,21 @@ One part cannot be ratified through itself, because it has to exist first: the r
 - Proposals files, and the pass that reads a thread afterwards for decisions.
 - `accept`, `reject` and `rule`, and rulings made in the viewer.
 - The states "proposed" and "rejected" in the record, and with them the questions of what is frozen and what is in force.
-- Statements entered from a file the operator writes. The structured journal entry (`journal/1`), `new`, the carry question and `metrics` are set aside until they are rebuilt on this base.
+- Statements entered from a file the operator writes. The structured journal entry (`journal/1`), `new`, the carry question and `metrics` are set aside until they are rebuilt on this base. What a journal entry raises is ratified, if at all, in the discussion after it, which is a thread.
 
 The store commands of plan 0001 are not touched.
 
-## Open questions
+## Open question
 
-Each has the drafting agent's suggestion. Neither blocks steps 1 to 3.
+It has the drafting agent's suggestion, and does not block steps 1 to 3.
 
 - **Q1. What happens to a statement that rests on one that was replaced?** *Suggestion:* nothing changes by itself. The script lists every statement that rests on the replaced one, or that marks the term it defined. Each stays as it is, and nothing new may rest on it until the operator settles it, by ratifying a version that rests on the replacement or by replacing it too. The cost: replacing a base definition means ratifying again what stands on it.
-- **Q2. How does a script know which words are terms?** It cannot. *Suggestion:* an agent marks each term in a sentence it proposes; the script refuses a marked term with no definition, and lists the unmarked words of a sentence that match a defined term. Whether an unmarked word needed a definition stays the operator's judgment when he reads the sentence.
 
 ## Steps
 
 1. **(agent)** Write the exact form of the ratify line and of a labelled sentence as a short spec, and show it to the operator before building on it.
 2. **(agent)** Build the script of D3, D4 and D7 against that spec.
 3. **(operator, with an agent)** Ratify the first statements in a thread: definitions of operator, agent, thread, turn, transcript, statement, ratify, record, definition, term, rule and replace; then D1 to D9 as rules; then how a REJECT is answered.
-4. **(operator)** Answer Q1 and Q2 when the build reaches replacement and terms.
+4. **(operator)** Answer Q1 when the build reaches replacement.
 5. **(agent)** In the record's repo, once the operator says so: take out the statements and definitions the earlier commands wrote, and bring its governing documents, and the skills that archive a thread, in line with D1 to D4.
 6. **(operator)** Decide what becomes of plans 0007 and 0008: the journal scheme, a record for each repo, and which program owns the node types.
