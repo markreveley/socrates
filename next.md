@@ -14,4 +14,4 @@ updated: 2026-12-06
    - Write `md/governance/ARCHITECTURE.md`, sections 1 to 4, from `README.md` and `docs/02-architecture.md` (repo-template R37). Its decisions section holds the plan's D1 to D9 until they are statements in the record.
    - Give `README.md` a table of what is where.
    - The plans, the spec, `README.md` and the older documents name repos that are private (repo-template R23). Ask the operator which names may stay in a public repo.
-4. **(operator)** Decide what becomes of plans 0007 and 0008 (the plan's step 5): the journal scheme, a record for each repo, and which program owns the node types. Until then nothing in them is carried out.
+4. **(operator)** Decide what becomes of plans 0007 and 0008 (the plan's step 5): the journal scheme, a record for each repo, and which program owns the node types. Until then nothing in them is carried out. The next steps of repo-template, artifact-dag and the viewer's repo that ask for rulings under plan 0008, or wait on the earlier commands, are corrected when this is decided.
