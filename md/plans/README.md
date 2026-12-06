@@ -1,6 +1,6 @@
 # plans/
 
-- [`2026-12-06-ratified-in-threads/`](2026-12-06-ratified-in-threads/ratified-in-threads.md): a record built only from the operator's ratifications in threads, read by a script. It replaces the record commands of plan 0007.
+- [`2026-12-06-ratified-in-threads/`](2026-12-06-ratified-in-threads/ratified-in-threads.md): a record built only from the operator's ratifications in threads, read by a script. It supersedes the record commands of plan 0007.
 
 The earlier plans, `0001` to `0008`, are in `plans/` at the root.
 
