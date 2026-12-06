@@ -6,7 +6,7 @@ socrates' documents about itself and its work. The six folders below exist wheth
 |---|---|
 | [`governance/`](governance/README.md) | nothing yet |
 | [`docs/`](docs/README.md) | the record of the last sync to repo-template |
-| [`plans/`](plans/README.md) | nothing yet; the plans are in `plans/` at the root |
+| [`plans/`](plans/README.md) | the plan for a record built from ratifications in threads; the earlier plans are in `plans/` at the root |
 | [`issues/`](issues/README.md) | nothing yet |
 | [`audits/`](audits/README.md) | nothing yet |
 | [`tested/`](tested/README.md) | nothing yet |

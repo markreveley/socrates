@@ -97,7 +97,9 @@ ratification.
 | [0004](plans/0004-agency.md) | acts, policy, the verifier, runtime evolution | deferred |
 | [0005](plans/0005-surfaces.md) | neovim, then a language server | deferred |
 | [0006](plans/0006-instrumentation.md) | evals and the canary | deferred |
-| [0007](plans/0007-authoring-and-the-dag.md) | writing statements directly; one record with artifact-dag | **in force — gate built** |
+| [0007](plans/0007-authoring-and-the-dag.md) | writing statements directly; one record with artifact-dag | in force and built; its record commands are replaced by the plan below once that is built |
+| [0008](plans/0008-types-and-records.md) | which program owns the node types; a record for each repo | proposed; set aside by the plan below |
+| [ratified-in-threads](md/plans/2026-12-06-ratified-in-threads/ratified-in-threads.md) | a record built only from the operator's ratifications in threads, read by a script | **accepted — not built** |
 
 Canon (operator-authored, verbatim, annotated):
 [purpose](canon/purpose.md) ·
