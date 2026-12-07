@@ -60,6 +60,16 @@ exact expected output are [`spec/scenarios-v0.md`](spec/scenarios-v0.md).
 The form an author writes by hand, read as input rather than printed, is
 [`spec/authoring-v0.md`](spec/authoring-v0.md) (plan 0007).
 
+A record built from ratifications in threads (plan ratified-in-threads) has
+one command, run in the git repository that holds the transcripts; the form
+of the ratify line and of a labelled sentence is
+[`spec/ratify-v0.md`](spec/ratify-v0.md):
+
+```
+socrates ratified --record record 2026/12/2026-12-07/outputs/x/2026-12-07_x.md
+socrates ratified --record record --check   # the record against its transcripts; writes nothing
+```
+
 ```
 socrates init                         # create the store; opens exchange 1
 socrates add --type attest --body "apples are fruits"
@@ -97,9 +107,9 @@ ratification.
 | [0004](plans/0004-agency.md) | acts, policy, the verifier, runtime evolution | deferred |
 | [0005](plans/0005-surfaces.md) | neovim, then a language server | deferred |
 | [0006](plans/0006-instrumentation.md) | evals and the canary | deferred |
-| [0007](plans/0007-authoring-and-the-dag.md) | writing statements directly; one record with artifact-dag | in force and built; its record commands are replaced by the plan below once that is built |
+| [0007](plans/0007-authoring-and-the-dag.md) | writing statements directly; one record with artifact-dag | in force and built; its record commands are superseded by the plan below |
 | [0008](plans/0008-types-and-records.md) | which program owns the node types; a record for each repo | proposed; set aside by the plan below |
-| [ratified-in-threads](md/plans/2026-12-06-ratified-in-threads/ratified-in-threads.md) | a record built only from the operator's ratifications in threads, read by a script | **accepted — not built** |
+| [ratified-in-threads](md/plans/2026-12-06-ratified-in-threads/ratified-in-threads.md) | a record built only from the operator's ratifications in threads, read by a script | **accepted; the script is built (`socrates ratified`), nothing ratified yet** |
 
 Canon (operator-authored, verbatim, annotated):
 [purpose](canon/purpose.md) ·
