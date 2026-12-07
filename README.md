@@ -66,8 +66,8 @@ of the ratify line and of a labelled sentence is
 [`spec/ratify-v0.md`](spec/ratify-v0.md):
 
 ```
-socrates ratified --record record 2026/12/2026-12-07/outputs/x/2026-12-07_x.md
-socrates ratified --record record --check   # the record against its transcripts; writes nothing
+socrates ratified --record dag/ratified --proposed dag/proposed 2026/12/2026-12-07/outputs/x/2026-12-07_x.md
+socrates ratified --record dag/ratified --proposed dag/proposed --check   # the record against its transcripts; writes nothing
 ```
 
 ```

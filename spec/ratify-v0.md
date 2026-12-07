@@ -56,7 +56,7 @@ One line, in one of these forms. Keywords are read in any case, and one `.` or `
 | `reject <label> [<phrasing>]` | `REJECT 4 a ratified statement never changes` | refuses a labelled sentence; the phrasing, if any, is what the agent answers with (D2) |
 
 - **Own words:** the line starts with a quote mark, and the last quote mark in it is followed by ` ratify`. Straight (`"`) and curly (`“ ”`) quotes are both read. The words are everything between the first and the last quote mark, copied exactly: capitals, punctuation and any quote marks inside are kept. `“Bananas are yellow.” Ratify rule.` ratifies `Bananas are yellow.`
-- **The type of own words** is named after `ratify`: `rule`, or `definition of` and the term (asterisks round it, if typed, are dropped; it is compared in lower case). A line that names no type, such as `"bananas are yellow" ratify`, is refused and listed in `proposals.md`, so an agent can show it back under a label with its type and marked terms.
+- **The type of own words** is named after `ratify`: `rule`, or `definition of` and the term (asterisks round it, if typed, are dropped; it is compared in lower case). A line that names no type, such as `"bananas are yellow" ratify`, is refused and kept as a proposal (section 6), so an agent can show it back under a label with its type and marked terms.
 - **Own words rest on nothing** they do not mark: the line has no place for a rests-on list. Terms the operator types between asterisks are marked, and are checked as in section 2.
 - **Labels in a line:** separated by commas, spaces or `and`. Digits, or the words `one` to `twenty`, which dictation often spells out: `ratify three` ratifies label 3. Each label is one sentence, ruled on by itself.
 - **Order:** a label must have been shown in an agent turn before the ratify line's turn. A label is ruled on once: after it is ratified or rejected, a second `ratify` or `reject` of it is refused, and the first ruling stands. A ratification the script refuses (section 5) is not a ruling, so the label stays open: ratify the definition it lacked, then ratify the label again.
@@ -74,7 +74,7 @@ The script gives each statement an id taken from where it came from, so running 
 
 ## 5. What the script refuses
 
-Each refusal is of one line, says why, and stops nothing else: the other lines of the transcript are still read. Refused lines are listed in the thread's `proposals.md` with the reason (D4), beside the labelled sentences that were neither ratified nor rejected.
+Each refusal is of one line, says why, and stops nothing else: the other lines of the transcript are still read. The script prints every refused line with the reason. A refused sentence, an agent's or the operator's own words, stays a proposal (section 6), with the reason in its file.
 
 A ratification is refused when:
 
@@ -87,7 +87,7 @@ A ratification is refused when:
 
 ## 6. What the script writes
 
-`socrates ratified --record <dir> <transcript>...`, run in the git repository that holds the record and the transcripts.
+`socrates ratified --record <dir> --proposed <dir> <transcript>...`, run in the git repository that holds the record and the transcripts.
 
 - **A statement file** for each ratification, at `<dir>/<transcript>/<label>.md` (or `t<turn>.md`), written once and never rewritten:
 
@@ -109,9 +109,16 @@ A ratification is refused when:
   ```
 
   A definition has `term:` after `type: definition`. `worded_by` is `operator` or `agent`. `line` is the ratify line, `shown` the labelled sentence's line (agent-worded only). `source` links to the ratify line, pinned to the last commit that changed the transcript; the transcript must be committed and unchanged when the script runs. The date is the turn's (D3, "What a statement has").
-- **`proposals.md`** beside each transcript that has anything to list: the labelled sentences neither ratified nor rejected, and the refused lines with their reasons. It is rewritten on each run, and nothing can rest on what it lists (D4).
+- **A proposal file** for each sentence shown and neither ratified nor rejected, and for each own-words line the script refused, at `<proposed>/<date>/<transcript>-<label>.md` (or `-t<turn>.md`), the date being the day of the turn that showed it. It is in the statement file's form, with `type: none` for own words that named no type, `line` and `source` pointing at the line that showed it, and the reasons any ratification of it was refused:
+
+  ```
+  refused:
+    - "line 142: marks *thread*, which has no definition in the record"
+  ```
+
+  The script rewrites its proposal files on each run, and removes one that a later turn of the same thread ratified or rejected. A file in the proposals' folders that names no transcript is not the script's, and is left alone. Nothing can rest on a proposal (D4); to enter the record, it is shown again in a thread under a label and ratified there. A label shown twice in a thread gives two proposals, `<label>-L<line>`.
 - **Order.** Transcripts are read in the order of their first turn's date and time, then by name; each from top to bottom. Git history plays no part, so a shallow clone gives the same result.
-- **Checks (D7)**, on every run and alone with `--check`, which writes nothing: each statement in the record is derived again from its transcript, and must come out the same, word for word, apart from the commit in its link; its commit, where the clone has it, must hold the same line; and every transcript must still match its checksum. If any check fails, the script says which and writes nothing (exit 1).
+- **Checks (D7)**, on every run and alone with `--check`, which writes nothing: each statement in the record is derived again from its transcript, and must come out the same, word for word, apart from the commit in its link; its commit, where the clone has it, must hold the same line; and every transcript must still match its checksum. `--check` also prints the proposal files that are not up to date, without counting them as a failure: proposals are not the record. If any check fails, the script says which and writes nothing (exit 1).
 
 ## 7. Not in this spec
 
@@ -122,8 +129,10 @@ A ratification is refused when:
 
 The operator approved the agent's recommendation on each, on 2026-12-07:
 
-1. Own words name their type after `ratify`; with none, the line is refused and listed (section 3).
+1. Own words name their type after `ratify`; with none, the line is refused and kept as a proposal (section 3).
 2. The export script escapes heading-like lines inside turns and writes a checksum of the turns; this script reads only a transcript that matches its checksum (section 1).
 3. The export script marks pasted text, and this script reads no ratify line inside it (section 1).
 4. Several labels may be ratified in one line (section 3).
 5. Ids are taken from the source (section 4).
+
+On 2026-12-07 the operator also retired the `proposals.md` beside each transcript: proposals are filed in dated folders, one file each, pointing at the thread they came from (section 6).

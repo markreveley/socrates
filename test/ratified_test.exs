@@ -75,13 +75,15 @@ defmodule Socrates.RatifiedTest do
 
   defp statement(dir, name), do: File.read!(Path.join([dir, "record", @stem, name <> ".md"]))
   defp statement?(dir, name), do: File.exists?(Path.join([dir, "record", @stem, name <> ".md"]))
-  defp proposals(dir), do: File.read!(Path.join(dir, Path.join(Path.dirname(@t1), "proposals.md")))
+  defp proposals(dir), do: Path.wildcard(Path.join(dir, "proposed/**/*.md")) |> Enum.sort() |> Enum.map_join(&File.read!/1)
+  defp proposal(dir, date, key), do: File.read!(Path.join([dir, "proposed", date, "#{@stem}-#{key}.md"]))
+  defp proposal?(dir, date, key), do: File.exists?(Path.join([dir, "proposed", date, "#{@stem}-#{key}.md"]))
 
   defp run_one(dir, turns) do
     repo(dir)
     put(dir, @t1, transcript(turns))
     sha = commit(dir)
-    {code, out} = socrates(dir, ["ratified", "--record", "record", @t1])
+    {code, out} = socrates(dir, ["ratified", "--record", "record", "--proposed", "proposed", @t1])
     {code, out, sha}
   end
 
@@ -169,14 +171,14 @@ defmodule Socrates.RatifiedTest do
       ])
 
     refute statement?(dir, "1")
-    refute proposals(dir) =~ "## Refused"
-    assert proposals(dir) =~ "[1] definition of *ratify*"
+    refute proposals(dir) =~ "refused:"
+    assert proposal(dir, "2026-12-07", "1") =~ "To *ratify* a sentence"
   end
 
   ## Where each form counts
 
   test "code fences, pasted text, and the wrong kind of turn are not read", %{tmp_dir: dir} do
-    {0, _, _} =
+    {0, out, _} =
       run_one(dir, [
         {:claude, "```\n[1] rule: In a fence MAY be.\n```\n\"own\" ratify rule\n[2] rule: Shown MAY be."},
         {:user, "2026-12-07 09:26",
@@ -188,7 +190,9 @@ defmodule Socrates.RatifiedTest do
     refute statement?(dir, "3")
     refute File.exists?(Path.join([dir, "record", @stem, "t1.md"]))
     refute File.exists?(Path.join([dir, "record", @stem, "t2.md"]))
-    assert proposals(dir) =~ "never shown"
+    assert out =~ "never shown"
+    assert proposal(dir, "2026-12-07", "2") =~ "Shown MAY be."
+    refute proposal?(dir, "2026-12-07", "1")
   end
 
   test "an escaped heading inside a turn does not start a turn", %{tmp_dir: dir} do
@@ -207,7 +211,9 @@ defmodule Socrates.RatifiedTest do
     {0, out, _} = run_one(dir, [{:claude, "Hi."}, {:user, "2026-12-07 09:26", "\"bananas are yellow\" ratify"}])
     refute File.exists?(Path.join([dir, "record", @stem, "t2.md"]))
     assert out =~ "names no type"
-    assert proposals(dir) =~ "names no type"
+    assert proposal(dir, "2026-12-07", "t2") =~ ~s(type: none\n)
+    assert proposal(dir, "2026-12-07", "t2") =~ "names no type"
+    assert proposal(dir, "2026-12-07", "t2") =~ "worded_by: operator"
   end
 
   test "a label never shown, or shown only later, is refused", %{tmp_dir: dir} do
@@ -238,7 +244,7 @@ defmodule Socrates.RatifiedTest do
 
     refute statement?(dir, "1")
     assert out =~ "already rejected"
-    refute proposals(dir) =~ "## Not ratified"
+    assert proposals(dir) == ""
   end
 
   test "a refused ratification leaves the label open", %{tmp_dir: dir} do
@@ -300,17 +306,70 @@ defmodule Socrates.RatifiedTest do
     assert statement(dir, "t1-2") =~ "Two MAY be."
   end
 
-  test "proposals.md lists what was neither ratified nor rejected", %{tmp_dir: dir} do
+  test "the proposals hold what was neither ratified nor rejected", %{tmp_dir: dir} do
     {0, _, _} =
       run_one(dir, [
         {:claude, "[1] rule: One MAY be.\n[2] rule: Two MAY be.\n[3] rule: Three MAY be."},
         {:user, "2026-12-07 09:26", "ratify 1\nreject 2"}
       ])
 
-    p = proposals(dir)
-    assert p =~ "[3] rule: Three MAY be."
-    refute p =~ "One MAY be."
-    refute p =~ "Two MAY be."
+    assert proposal(dir, "2026-12-07", "3") =~ "Three MAY be."
+    refute proposal?(dir, "2026-12-07", "1")
+    refute proposal?(dir, "2026-12-07", "2")
+  end
+
+  test "a proposal is filed by the day it was shown, and points to its thread", %{tmp_dir: dir} do
+    {0, _, sha} =
+      run_one(dir, [
+        {:user, "2026-12-06 23:50", "Hi."},
+        {:claude, "Hello."},
+        {:user, "2026-12-07 00:05", "Show me two."},
+        {:claude, "#{@def1}\n#{@rule2}"},
+        {:user, "00:10", "ratify 2"}
+      ])
+
+    assert proposal(dir, "2026-12-07", "2") == """
+           ---
+           id: #{@stem}#2
+           type: rule
+           rests_on: [#{@stem}#1]
+           terms: [ratify]
+           worded_by: agent
+           date: 2026-12-07
+           transcript: #{@t1}
+           line: 24
+           source: https://github.com/owner/rec/blob/#{sha}/#{@t1}?plain=1#L24
+           refused:
+             - "line 28: rests on #{@stem}#1, not in the record"
+           ---
+
+           A sentence MUST be *ratify*-ed before it is built on.
+           """
+  end
+
+  test "a proposal ratified once the thread goes on is taken out of the proposals", %{tmp_dir: dir} do
+    repo(dir)
+    put(dir, @t1, transcript([{:claude, @def1}, {:user, "2026-12-07 09:26", "let me think"}]))
+    commit(dir)
+    {0, _} = socrates(dir, ["ratified", "--record", "record", "--proposed", "proposed", @t1])
+    assert proposal?(dir, "2026-12-07", "1")
+    commit(dir)
+
+    put(dir, @t1, transcript([{:claude, @def1}, {:user, "2026-12-07 09:26", "let me think"}, {:claude, "Take your time."}, {:user, "09:40", "ratify 1"}]))
+    commit(dir)
+    {0, out} = socrates(dir, ["ratified", "--record", "record", "--proposed", "proposed", @t1])
+    assert statement?(dir, "1")
+    refute proposal?(dir, "2026-12-07", "1")
+    assert out =~ "no longer open"
+  end
+
+  test "nodes in the proposals' folders that name no transcript are left alone", %{tmp_dir: dir} do
+    repo(dir)
+    put(dir, "proposed/2026-12-03/old.md", "---\nid: def:old\ntype: definition\n---\nAn old node.\n")
+    put(dir, @t1, transcript([{:claude, @def1}, {:user, "2026-12-07 09:26", "hm"}]))
+    commit(dir)
+    {0, _} = socrates(dir, ["ratified", "--record", "record", "--proposed", "proposed", @t1])
+    assert File.read!(Path.join(dir, "proposed/2026-12-03/old.md")) =~ "An old node."
   end
 
   test "transcripts are read in the order of their first turn, not as given", %{tmp_dir: dir} do
@@ -318,7 +377,7 @@ defmodule Socrates.RatifiedTest do
     later = put(dir, "a/2026-12-08_later.md", transcript([{:claude, "[1] rule: A *y* MAY be."}, {:user, "2026-12-08 08:00", "ratify 1"}]))
     earlier = put(dir, "b/2026-12-07_earlier.md", transcript([{:claude, "[1] definition of *y*: A *y* is."}, {:user, "2026-12-07 08:00", "ratify 1"}]))
     commit(dir)
-    {0, _} = socrates(dir, ["ratified", "--record", "record", later, earlier])
+    {0, _} = socrates(dir, ["ratified", "--record", "record", "--proposed", "proposed", later, earlier])
     assert File.exists?(Path.join(dir, "record/2026-12-08_later/1.md"))
   end
 
@@ -327,7 +386,7 @@ defmodule Socrates.RatifiedTest do
     a = put(dir, "a/2026-12-07_a.md", transcript([{:claude, "[1] definition of *y*: A *y* is."}, {:user, "2026-12-07 08:00", "ratify 1"}]))
     b = put(dir, "b/2026-12-08_b.md", transcript([{:claude, "[4] rule, rests on 2026-12-07_a#1: A *y* MAY be."}, {:user, "2026-12-08 08:00", "ratify 4"}]))
     commit(dir)
-    {0, _} = socrates(dir, ["ratified", "--record", "record", a, b])
+    {0, _} = socrates(dir, ["ratified", "--record", "record", "--proposed", "proposed", a, b])
     assert File.read!(Path.join(dir, "record/2026-12-08_b/4.md")) =~ "rests_on: [2026-12-07_a#1]"
   end
 
@@ -336,26 +395,26 @@ defmodule Socrates.RatifiedTest do
   test "run twice, the same files, and --check passes", %{tmp_dir: dir} do
     {0, _, _} = run_one(dir, [{:claude, "#{@def1}\n#{@rule2}"}, {:user, "2026-12-07 09:26", "ratify 1, 2"}])
     before = for f <- Path.wildcard(Path.join(dir, "record/**/*.md")), into: %{}, do: {f, File.read!(f)}
-    {0, _} = socrates(dir, ["ratified", "--record", "record", @t1])
+    {0, _} = socrates(dir, ["ratified", "--record", "record", "--proposed", "proposed", @t1])
     after_ = for f <- Path.wildcard(Path.join(dir, "record/**/*.md")), into: %{}, do: {f, File.read!(f)}
     assert before == after_
     commit(dir)
-    assert {0, _} = socrates(dir, ["ratified", "--record", "record", "--check"])
+    assert {0, _} = socrates(dir, ["ratified", "--record", "record", "--proposed", "proposed", "--check"])
   end
 
   test "a statement edited by hand fails the check, and nothing is written", %{tmp_dir: dir} do
     {0, _, _} = run_one(dir, [{:claude, "#{@def1}\n#{@rule2}"}, {:user, "2026-12-07 09:26", "ratify 1"}])
     path = Path.join([dir, "record", @stem, "1.md"])
     File.write!(path, String.replace(File.read!(path), "names it", "names them"))
-    assert {1, out} = socrates(dir, ["ratified", "--record", "record", "--check"])
+    assert {1, out} = socrates(dir, ["ratified", "--record", "record", "--proposed", "proposed", "--check"])
     assert out =~ "#{@stem}#1"
-    assert {1, _} = socrates(dir, ["ratified", "--record", "record"])
+    assert {1, _} = socrates(dir, ["ratified", "--record", "record", "--proposed", "proposed"])
   end
 
   test "a statement file with no ratification behind it fails the check", %{tmp_dir: dir} do
     {0, _, _} = run_one(dir, [{:claude, @def1}, {:user, "2026-12-07 09:26", "ratify 1"}])
     put(dir, "record/#{@stem}/7.md", String.replace(statement(dir, "1"), "#{@stem}#1", "#{@stem}#7"))
-    assert {1, out} = socrates(dir, ["ratified", "--record", "record", "--check"])
+    assert {1, out} = socrates(dir, ["ratified", "--record", "record", "--proposed", "proposed", "--check"])
     assert out =~ "#{@stem}#7"
   end
 
@@ -364,7 +423,7 @@ defmodule Socrates.RatifiedTest do
     content = transcript([{:claude, @def1}, {:user, "2026-12-07 09:26", "ratify 1"}])
     put(dir, @t1, String.replace(content, "names it", "names them"))
     commit(dir)
-    assert {1, out} = socrates(dir, ["ratified", "--record", "record", @t1])
+    assert {1, out} = socrates(dir, ["ratified", "--record", "record", "--proposed", "proposed", @t1])
     assert out =~ "checksum"
     refute File.exists?(Path.join(dir, "record"))
   end
@@ -373,7 +432,7 @@ defmodule Socrates.RatifiedTest do
     repo(dir)
     put(dir, @t1, transcript([{:claude, @def1}, {:user, "2026-12-07 09:26", "ratify 1"}], checksum: false))
     commit(dir)
-    assert {1, out} = socrates(dir, ["ratified", "--record", "record", @t1])
+    assert {1, out} = socrates(dir, ["ratified", "--record", "record", "--proposed", "proposed", @t1])
     assert out =~ "checksum"
   end
 
@@ -382,7 +441,7 @@ defmodule Socrates.RatifiedTest do
     put(dir, "README.md", "x")
     commit(dir)
     put(dir, @t1, transcript([{:claude, @def1}, {:user, "2026-12-07 09:26", "ratify 1"}]))
-    assert {2, out} = socrates(dir, ["ratified", "--record", "record", @t1])
+    assert {2, out} = socrates(dir, ["ratified", "--record", "record", "--proposed", "proposed", @t1])
     assert out =~ "commit"
   end
 
@@ -391,7 +450,7 @@ defmodule Socrates.RatifiedTest do
     put(dir, @t1, transcript([{:claude, @def1}, {:user, "2026-12-07 09:26", "ratify 1"}]))
     commit(dir)
     File.write!(Path.join(dir, @t1), String.replace(File.read!(Path.join(dir, @t1)), "# T:", "# U:"))
-    assert {2, out} = socrates(dir, ["ratified", "--record", "record", @t1])
+    assert {2, out} = socrates(dir, ["ratified", "--record", "record", "--proposed", "proposed", @t1])
     assert out =~ "commit"
   end
 
@@ -402,12 +461,12 @@ defmodule Socrates.RatifiedTest do
 
     put(dir, @t1, transcript([{:claude, "Nothing yet."}, {:user, "2026-12-07 09:20", "hello"}, {:claude, "[1] rule: One MAY be."}, {:user, "09:30", "ratify 1"}]))
     commit(dir)
-    {0, _} = socrates(dir, ["ratified", "--record", "record", @t1])
-    assert {0, _} = socrates(dir, ["ratified", "--record", "record", "--check"])
+    {0, _} = socrates(dir, ["ratified", "--record", "record", "--proposed", "proposed", @t1])
+    assert {0, _} = socrates(dir, ["ratified", "--record", "record", "--proposed", "proposed", "--check"])
 
     path = Path.join([dir, "record", @stem, "1.md"])
     File.write!(path, Regex.replace(~r{/blob/[0-9a-f]+/}, File.read!(path), "/blob/#{old}/"))
-    assert {1, out} = socrates(dir, ["ratified", "--record", "record", "--check"])
+    assert {1, out} = socrates(dir, ["ratified", "--record", "record", "--proposed", "proposed", "--check"])
     assert out =~ "pinned commit"
   end
 
@@ -421,6 +480,6 @@ defmodule Socrates.RatifiedTest do
     git(dir, ["clone", "-q", "--depth", "1", "file://" <> src, "shallow"])
     git(Path.join(dir, "shallow"), ["remote", "set-url", "origin", "https://github.com/owner/rec.git"])
     assert git(Path.join(dir, "shallow"), ["rev-parse", "--is-shallow-repository"]) == "true\n"
-    assert {0, _} = socrates(Path.join(dir, "shallow"), ["ratified", "--record", "record", "--check"])
+    assert {0, _} = socrates(Path.join(dir, "shallow"), ["ratified", "--record", "record", "--proposed", "proposed", "--check"])
   end
 end

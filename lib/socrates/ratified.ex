@@ -3,13 +3,14 @@ defmodule Socrates.Ratified do
   `socrates ratified`: the script of plan ratified-in-threads (D3, D4, D7),
   as spec/ratify-v0.md defines it. It reads transcripts the export script
   wrote, finds the operator's ratify lines and the agent's labelled sentences,
-  and writes one statement file per ratification into the record, a
-  `proposals.md` beside each transcript, and nothing else. No judgment: every
-  rule here is a pattern in the spec.
+  and writes one statement file per ratification into the record, one
+  proposal file per sentence shown and not ratified into the proposals'
+  dated folders, and nothing else. No judgment: every rule here is a pattern
+  in the spec.
 
-      socrates ratified --record DIR [--check] [TRANSCRIPT...]
+      socrates ratified --record DIR --proposed DIR [--check] [TRANSCRIPT...]
 
-  Exit 0: done (refused lines are reported, and listed in `proposals.md`).
+  Exit 0: done (refused lines are reported, and kept in the proposals).
   Exit 1: a check failed (a transcript that does not match its checksum, a
   statement in the record that its transcript no longer gives); nothing written.
   Exit 2: usage, or a transcript that is not committed.
@@ -26,12 +27,12 @@ defmodule Socrates.Ratified do
   @numbers ~w(one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty)
 
   def run(argv) do
-    {opts, files, bad} = OptionParser.parse(argv, strict: [record: :string, check: :boolean])
+    {opts, files, bad} = OptionParser.parse(argv, strict: [record: :string, proposed: :string, check: :boolean])
 
     cond do
       bad != [] -> fail("unknown option: #{elem(hd(bad), 0)}", 2)
-      !opts[:record] -> fail("usage: socrates ratified --record DIR [--check] [TRANSCRIPT...]", 2)
-      true -> main(opts[:record], files, !!opts[:check])
+      !opts[:record] or !opts[:proposed] -> fail("usage: socrates ratified --record DIR --proposed DIR [--check] [TRANSCRIPT...]", 2)
+      true -> main(opts[:record], opts[:proposed], files, !!opts[:check])
     end
   catch
     {:fail, msg, code} ->
@@ -43,23 +44,20 @@ defmodule Socrates.Ratified do
 
   ## Main
 
-  defp main(record_dir, files, check?) do
+  defp main(record_dir, proposed_dir, files, check?) do
     root = git!(["rev-parse", "--show-toplevel"]) |> String.trim()
     cwd = File.cwd!()
     rel = fn p -> Path.relative_to(Path.expand(p, cwd), root) end
     record_rel = rel.(record_dir)
+    proposed_rel = rel.(proposed_dir)
     base_url = github_url!()
 
     existing = load_record(root, record_rel)
-    named = for {_, s} <- existing, do: s["transcript"]
+    old_proposals = load_proposals(root, proposed_rel)
+    named = for({_, s} <- existing, do: s["transcript"]) ++ Map.values(old_proposals)
     paths = Enum.uniq(Enum.map(files, rel) ++ named)
 
     transcripts = Enum.map(paths, &read_transcript!(root, &1))
-    dupes = transcripts |> Enum.group_by(&Path.dirname(&1.path)) |> Enum.filter(fn {_, l} -> length(l) > 1 end)
-
-    if dupes != [] do
-      fail("two transcripts in one folder share its proposals.md: #{dupes |> hd() |> elem(0)}", 2)
-    end
 
     ordered = Enum.sort_by(transcripts, &{&1.first, &1.stem})
     {statements, reports} = derive(ordered, base_url)
@@ -82,10 +80,27 @@ defmodule Socrates.Ratified do
         IO.puts("wrote #{Path.join(record_rel, statement_path(s.id))}")
       end
 
-      for t <- ordered, text = proposals_text(t, reports[t.stem]), text != nil do
-        out = Path.join(Path.dirname(t.path), "proposals.md")
-        File.write!(Path.join(root, out), text)
-        IO.puts("listed #{out}")
+    end
+
+    want = for t <- ordered, {path, text} <- proposals(t, reports[t.stem], base_url), into: %{}, do: {Path.join(proposed_rel, path), text}
+    read = MapSet.new(ordered, & &1.path)
+
+    for {path, text} <- Enum.sort(want), File.read(Path.join(root, path)) != {:ok, text} do
+      if check? do
+        IO.puts("proposal not up to date: #{path}")
+      else
+        File.mkdir_p!(Path.dirname(Path.join(root, path)))
+        File.write!(Path.join(root, path), text)
+        IO.puts("proposed #{path}")
+      end
+    end
+
+    for {path, tr} <- Enum.sort(old_proposals), MapSet.member?(read, tr), not Map.has_key?(want, path) do
+      if check? do
+        IO.puts("proposal no longer open: #{path}")
+      else
+        File.rm!(Path.join(root, path))
+        IO.puts("removed #{path}, no longer open")
       end
     end
 
@@ -303,6 +318,7 @@ defmodule Socrates.Ratified do
         push(st, %{
           ev: :shown,
           line: n,
+          date: st.date,
           text: line,
           label: String.to_integer(label),
           type: if(type == "rule", do: {:rule, nil}, else: {:definition, term |> String.trim() |> String.downcase()}),
@@ -332,7 +348,7 @@ defmodule Socrates.Ratified do
     shown = Enum.filter(t.events, &(&1.ev == :shown))
     counts = Enum.frequencies_by(shown, & &1.label)
 
-    init = %{rec: rec, ruled: %{}, stmts: [], refused: []}
+    init = %{rec: rec, ruled: %{}, stmts: [], refused: [], why: %{}, own_open: []}
 
     st =
       Enum.reduce(t.events, init, fn
@@ -352,30 +368,42 @@ defmodule Socrates.Ratified do
                  {:ok, stmt} <- make(t, base_url, st.rec, "#{label}", s.type, resolve(s.rests, t.stem), s.words, "agent", e, s.line) do
               add(st, stmt, label)
             else
-              {:error, why} -> refuse(st, e, "#{label}: #{why}")
-              why when is_binary(why) -> refuse(st, e, "#{label}: #{why}")
+              {:error, why} -> st |> refuse(e, "#{label}: #{why}") |> note(label, e, why)
+              why when is_binary(why) -> st |> refuse(e, "#{label}: #{why}") |> note(label, e, why)
             end
           end)
 
         %{ev: :own, type: nil} = e, st ->
-          refuse(st, e, "names no type: write `ratify rule` or `ratify definition of <term>`")
+          why = "names no type: write `ratify rule` or `ratify definition of <term>`"
+          %{refuse(st, e, why) | own_open: [{e, why} | st.own_open]}
 
         %{ev: :own} = e, st ->
           case make(t, base_url, st.rec, e.id, e.type, [], e.words, "operator", e, nil) do
             {:ok, stmt} -> add(st, stmt, nil)
-            {:error, why} -> refuse(st, e, why)
+            {:error, why} -> %{refuse(st, e, why) | own_open: [{e, why} | st.own_open]}
           end
       end)
 
     open =
       shown
       |> Enum.reject(&Map.has_key?(st.ruled, &1.label))
-      |> Enum.map(&{&1.line, &1.text})
+      |> Enum.map(fn s ->
+        key = if counts[s.label] > 1, do: "#{s.label}-L#{s.line}", else: "#{s.label}"
+        why = if counts[s.label] > 1, do: [{s.line, "label shown twice in the thread"}], else: []
+        %{key: key, ev: s, by: "agent", type: s.type, rests: resolve(s.rests, t.stem), why: why ++ Enum.reverse(Map.get(st.why, s.label, []))}
+      end)
 
-    {Enum.reverse(st.stmts), %{open: open, refused: Enum.reverse(st.refused)}, st.rec}
+    own_open =
+      st.own_open
+      |> Enum.reverse()
+      |> Enum.map(fn {e, why} -> %{key: e.id, ev: e, by: "operator", type: e.type, rests: [], why: [{e.line, why}]} end)
+
+    {Enum.reverse(st.stmts), %{open: open ++ own_open, refused: Enum.reverse(st.refused)}, st.rec}
   end
 
   defp refuse(st, e, why), do: %{st | refused: [{e.line, e.text, why} | st.refused]}
+
+  defp note(st, label, e, why), do: %{st | why: Map.update(st.why, label, [{e.line, why}], &[{e.line, why} | &1])}
 
   defp add(st, stmt, label) do
     rec = %{st.rec | ids: MapSet.put(st.rec.ids, stmt.id)}
@@ -496,34 +524,50 @@ defmodule Socrates.Ratified do
     end
   end
 
-  ## proposals.md
+  ## Proposals (D4): one file per sentence shown and not ratified
 
-  defp proposals_text(_t, %{open: [], refused: []}), do: nil
+  # The files this script wrote: those in the proposals' folders that name a
+  # transcript. The nodes written before the record name none, and are left alone.
+  defp load_proposals(root, proposed_rel) do
+    for f <- Path.wildcard(Path.join([root, proposed_rel, "*", "*.md"])),
+        [_, tr] <- [Regex.run(~r/\A---\n(?:.*\n)*?transcript: (.+)\n/, File.read!(f))],
+        into: %{},
+        do: {Path.relative_to(f, root), tr}
+  end
 
-  defp proposals_text(t, %{open: open, refused: refused}) do
-    file = Path.basename(t.path)
-    link = fn n -> "[line #{n}](#{file}?plain=1#L#{n})" end
+  defp proposals(t, %{open: open}, base_url) do
+    first_date = t.first |> String.split(" ") |> hd()
 
-    sections =
-      [
-        if(open != [],
-          do: ["## Not ratified", "" | Enum.map(open, fn {n, text} -> "- #{text} (#{link.(n)})" end)] ++ [""]
-        ),
-        if(refused != [],
-          do: ["## Refused", "" | Enum.map(refused, fn {n, text, why} -> "- #{text}: #{why} (#{link.(n)})" end)] ++ [""]
-        )
-      ]
-      |> Enum.reject(&is_nil/1)
-      |> List.flatten()
+    for p <- open do
+      date = p.ev[:date] || first_date
+      {type, term} = p.type || {"none", nil}
+      terms = @marked |> Regex.scan(p.ev.words) |> Enum.map(fn [_, x] -> x |> String.trim() |> String.downcase() end) |> Enum.uniq()
 
-    Enum.join(
-      [
-        "# Proposals: #{t.stem}",
-        "",
-        "*Written by `socrates ratified` from [#{file}](#{file}) (spec/ratify-v0.md). The labelled sentences in the thread that were neither ratified nor rejected, and the lines the script refused, with why. Nothing in the record rests on anything here (D4).*",
-        "" | sections
-      ],
-      "\n"
-    )
+      text =
+        [
+          "---",
+          "id: #{t.stem}##{p.key}",
+          "type: #{type}",
+          if(term, do: "term: #{term}"),
+          "rests_on: [#{Enum.join(p.rests, ", ")}]",
+          "terms: [#{Enum.join(terms, ", ")}]",
+          "worded_by: #{p.by}",
+          "date: #{date}",
+          "transcript: #{t.path}",
+          "line: #{p.ev.line}",
+          "source: #{base_url}/blob/#{t.commit}/#{t.path}?plain=1#L#{p.ev.line}",
+          if(p.why != [], do: "refused:"),
+          for({n, why} <- p.why, do: "  - \"line #{n}: #{String.replace(why, "\"", "'")}\""),
+          "---",
+          "",
+          p.ev.words,
+          ""
+        ]
+        |> List.flatten()
+        |> Enum.reject(&is_nil/1)
+        |> Enum.join("\n")
+
+      {Path.join(date, "#{t.stem}-#{p.key}.md"), text}
+    end
   end
 end
