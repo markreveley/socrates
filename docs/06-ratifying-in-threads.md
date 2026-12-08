@@ -28,7 +28,7 @@ These words are about to be defined by ratification, in the first ratification t
 | **proposed statement** | A statement no one has ruled on yet: shown and not ratified or rejected, or filed on purpose with `propose`. "Proposal" means the same, and survives in file and command names. |
 | **ratified statement** | A statement the operator ratified. Only these are in the record. |
 | **rejected statement** | A statement the operator rejected. Nothing is filed for it; the transcript keeps it. |
-| **the record** | The ratified statements, one file each, in direction's `dag/ratified/`. |
+| **the record** | The ratified statements, one file each, in the archive repo's `dag/ratified/`. |
 | **claim** | What a statement says, apart from its words. Two statements with different words can make the same claim. |
 | **term** | A word a statement marks with single asterisks, `*record*`, as defined elsewhere in the record. |
 
@@ -141,7 +141,7 @@ Without `reshows`, Tuesday's proposed statement would stay in `dag/proposed/` af
 
 ## 6. After the thread: the script
 
-At the end of a thread, the thread is archived (agent-files' `archive-thread`, which writes the transcript with its checksum) and committed. Then, from direction's root (direction's PROCEDURE PROC-5):
+At the end of a thread, the thread is archived (agent-files' `archive-thread`, which writes the transcript with its checksum) and committed. Then, from the archive repo's root (its PROCEDURE PROC-5):
 
 ```
 socrates ratified --record dag/ratified --proposed dag/proposed <the transcript>
@@ -321,7 +321,7 @@ writes nothing. It derives every ratified statement again from its transcript an
 
 ## 10. Where things are
 
-- The record: direction's `dag/ratified/<transcript>/<label>.md`.
-- Proposed statements: direction's `dag/proposed/<date>/<transcript>-<label>.md`. The same folders hold the nodes socrates' earlier commands wrote; they name no transcript, and the script leaves them alone.
-- The rules: [`spec/ratify-v0.md`](../spec/ratify-v0.md) (normative), the plan [`ratified-in-threads`](../md/plans/2026-12-06-ratified-in-threads/ratified-in-threads.md), and direction's POLICY P25 to P28 and PROCEDURE PROC-5.
+- The record: the archive repo's `dag/ratified/<transcript>/<label>.md`.
+- Proposed statements: the archive repo's `dag/proposed/<date>/<transcript>-<label>.md`. The same folders hold the nodes socrates' earlier commands wrote; they name no transcript, and the script leaves them alone.
+- The rules: [`spec/ratify-v0.md`](../spec/ratify-v0.md) (normative), the plan [`ratified-in-threads`](../md/plans/2026-12-06-ratified-in-threads/ratified-in-threads.md), and the archive repo's POLICY P25 to P28 and PROCEDURE PROC-5.
 - The script: [`lib/socrates/ratified.ex`](../lib/socrates/ratified.ex); its tests, [`test/ratified_test.exs`](../test/ratified_test.exs).
