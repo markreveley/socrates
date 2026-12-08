@@ -28,7 +28,8 @@ These words are about to be defined by ratification, in the first ratification t
 | **proposed statement** | A statement no one has ruled on yet: shown and not ratified or rejected, or filed on purpose with `propose`. "Proposal" means the same, and survives in file and command names. |
 | **ratified statement** | A statement the operator ratified. Only these are in the record. |
 | **rejected statement** | A statement the operator rejected. Nothing is filed for it; the transcript keeps it. |
-| **the record** | The ratified statements, one file each, in the archive repo's `dag/ratified/`. |
+| **superseded statement** | A ratified statement that a later ratified statement takes the place of (section 10; not built yet). |
+| **the record** | The ratified statements not superseded, one file each, in the archive repo's `dag/ratified/`. |
 | **claim** | What a statement says, apart from its words. Two statements with different words can make the same claim. |
 | **term** | A word a statement marks with single asterisks, `*record*`, as defined elsewhere in the record. |
 
@@ -50,7 +51,7 @@ the operator's own words, in quotes:
               "..." propose            ──► a proposed statement, on purpose
 ```
 
-A proposed statement isn't stuck. In any later thread an agent can show it again, reworded or not, under a new label; the operator rules on that, and the old proposed statement is taken out (section 6, *reshows*).
+A proposed statement isn't stuck. In any later thread an agent can show it again, reworded or not, under a new label; the operator rules on that, and the old proposed statement is taken out (section 5, *reshows*).
 
 ## 4. What the operator writes
 
