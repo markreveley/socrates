@@ -105,13 +105,25 @@ The statements this one depends on, by id. A statement can't be ratified until e
 
 ### found in
 
-Where the statement was first said, when that was in an **earlier thread**: the transcript's name without `.md`, `#L`, and the line number. It's for an audit: an agent reading an old thread finds a decision made in prose that no one labelled, and shows it as a statement pointing back at where it was decided. Several places may be named.
+Where the statement was decided, when that isn't the line that shows it. A statement shown at the moment it is decided has no `found in`: its file already links there. There are two kinds of place, and several may be named.
+
+**An earlier thread:** the transcript's name without `.md`, `#L`, and the line number. It's for an audit: an agent reading an old thread finds a decision made in prose that no one labelled, and shows it as a statement pointing back at where it was decided.
 
 ```
 [3] rule, found in 2026-12-08_tue#L26: A *statement* is ratified only by its label or its words.
 ```
 
-The script checks only that exactly one committed file has that name, that it hasn't changed since it was committed, and that it has that line. It doesn't check that the line says what the sentence says; that would take judgment. The ratified statement's file gets a `found_in:` link to the line.
+The script checks that exactly one committed file has that name, that it hasn't changed since it was committed, and that it has that line.
+
+**Earlier in the same thread:** words copied from the earlier line, in quotes. While a thread runs, its transcript doesn't exist yet, so there are no line numbers to cite; the words are there, and the script finds them. It's for the end of a thread, when the agent shows as statements the decisions made in prose along the way:
+
+```
+[1] rule, found in "go with your recommendations": Ids come from the source.
+```
+
+Exactly one line before the turn that shows the sentence must hold the words, or the ratification is refused; if several do, quote more of the line. The words may not hold a colon or `, `, which end the header.
+
+In both kinds the script doesn't check that the place says what the sentence says; that would take judgment. The ratified statement's file gets a `found_in:` link to the line.
 
 ### reshows
 
@@ -261,7 +273,7 @@ A refusal stops only that one ratification. The script prints it as `refused <tr
 | 4 | it marks a term the record doesn't define | `marks *thread*, which has no definition in the record` |
 | 5 | it defines a term the record already defines | `*record* is already defined, by 2026-12-10_thu#1` |
 | 6 | own words with no type; or words with `**` or a backtick | `names no type: write ...` · `its words hold bold (**)` · `its words hold a backtick` |
-| 7 | a `found in` place can't be checked | `found in x#L9: no committed file x.md in the repository` · `found in 2026-12-08_tue#L99: .../2026-12-08_tue.md has no line 99` |
+| 7 | a `found in` place can't be checked | `found in x#L9: no committed file x.md in the repository` · `found in 2026-12-08_tue#L99: .../2026-12-08_tue.md has no line 99` · `found in "yes": 2 lines before its turn hold it; quote more of the line` · `found in "never said": no line before its turn holds it` |
 | 8 | it `reshows` something that isn't an open proposed statement from an earlier thread | `reshows 2026-12-08_tue#9, not a proposal open in an earlier thread` |
 
 `"..." propose` with a type the script can't read (`propose banana`) is refused too, with `names a type that is neither rule nor definition of <term>`, and the words are still filed.

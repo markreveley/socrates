@@ -463,6 +463,33 @@ defmodule Socrates.RatifiedTest do
     assert proposal(dir, "2026-12-07", "1") =~ "found_in: [2026-11-20_old-thread#L3]"
   end
 
+  test "found in a quoted fragment links the one earlier line of the same thread that holds it", %{tmp_dir: dir} do
+    {0, _, sha} =
+      run_one(dir, [
+        {:claude, "Five recommendations: one, ids from the source."},
+        {:user, "2026-12-07 09:26", "go with your recommendations on all five"},
+        {:claude, "You said go with your recommendations on all five, so:\n[1] rule, found in \"go with your recommendations\": Ids come from the source."},
+        {:user, "09:30", "ratify 1"}
+      ])
+
+    assert statement(dir, "1") =~ "found_in: [https://github.com/owner/rec/blob/#{sha}/#{@t1}?plain=1#L15]\n"
+  end
+
+  test "a fragment no earlier line holds, or that several do, refuses the ratification", %{tmp_dir: dir} do
+    {0, out, _} =
+      run_one(dir, [
+        {:user, "2026-12-07 09:26", "yes\nyes, and more"},
+        {:claude, "[1] rule, found in \"yes\": One MAY be.\n[2] rule, found in “never said”: Two MAY be."},
+        {:user, "09:30", "ratify 1, 2"}
+      ])
+
+    refute statement?(dir, "1")
+    refute statement?(dir, "2")
+    assert out =~ "2 lines before its turn hold it"
+    assert out =~ "no line before its turn holds it"
+    assert proposal(dir, "2026-12-07", "2") =~ "found_in: [“never said”]"
+  end
+
   test "a clause the header does not know makes the line conversation", %{tmp_dir: dir} do
     {0, out, _} = run_one(dir, [{:claude, "[1] rule, seen in x#L1: One MAY be."}, {:user, "2026-12-07 09:26", "ratify 1"}])
     assert out =~ "never shown"

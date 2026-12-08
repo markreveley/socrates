@@ -22,6 +22,7 @@ defmodule Socrates.Ratified do
   @labelled ~r/^\[([1-9][0-9]*)\] (rule|definition of \*([^*:]+)\*)((?:, [^:]*)?): (.*)$/u
   @own ~r/^["“”](.*)["“”] (ratify|propose)(?: ([^"“”]+))?$/iu
   @found_ref ~r/^([^#\s]*)#L([1-9][0-9]*)$/
+  @fragment ~r/^["“]([^"“”]+)["”]$/u
   @ratify ~r/^ratify (.+)$/i
   @reject ~r/^reject (\S+)(?: (.*))?$/i
   @marked ~r/\*([^*]+)\*/u
@@ -198,7 +199,7 @@ defmodule Socrates.Ratified do
 
   # One pass over the turns: each line that matches a form becomes an event.
   defp scan(lines, path) do
-    init = %{kind: nil, turn: 0, date: nil, time: nil, fence: false, paste: false, own: 0, events: [], first: nil}
+    init = %{kind: nil, turn: 0, date: nil, time: nil, fence: false, paste: false, own: 0, events: [], first: nil, turn_line: nil}
 
     st =
       Enum.reduce(lines, init, fn {line, n}, st ->
@@ -206,11 +207,11 @@ defmodule Socrates.Ratified do
           m = Regex.run(@user_heading, line) ->
             date = Enum.at(m, 1) |> blank_to(st.date)
             date || fail("#{path}:#{n}: an operator turn with no date before it", 1)
-            st = %{st | kind: :user, turn: st.turn + 1, date: date, time: Enum.at(m, 2), fence: false, paste: false, own: 0}
+            st = %{st | kind: :user, turn: st.turn + 1, turn_line: n, date: date, time: Enum.at(m, 2), fence: false, paste: false, own: 0}
             %{st | first: st.first || at(st)}
 
           Regex.match?(@agent_heading, line) ->
-            %{st | kind: :agent, turn: st.turn + 1, fence: false, paste: false}
+            %{st | kind: :agent, turn: st.turn + 1, turn_line: n, fence: false, paste: false}
 
           st.kind == nil ->
             st
@@ -329,6 +330,7 @@ defmodule Socrates.Ratified do
         push(st, %{
           ev: :shown,
           line: n,
+          turn_line: st.turn_line,
           date: st.date,
           text: line,
           label: String.to_integer(label),
@@ -370,7 +372,7 @@ defmodule Socrates.Ratified do
         :error
 
       {_, acc} ->
-        if Enum.any?(Map.values(acc), fn l -> Enum.any?(l, &(&1 == "" or String.contains?(&1, " "))) end),
+        if Enum.any?(Map.values(acc), fn l -> Enum.any?(l, &(&1 == "" or (String.contains?(&1, " ") and not Regex.match?(@fragment, &1)))) end),
           do: :error,
           else: {:ok, Map.merge(%{rests: [], found: [], reshows: []}, acc)}
     end
@@ -500,7 +502,7 @@ defmodule Socrates.Ratified do
     terms = @marked |> Regex.scan(words) |> Enum.map(fn [_, x] -> x |> String.trim() |> String.downcase() end) |> Enum.uniq()
     missing = Enum.reject(rests, &MapSet.member?(rec.ids, &1))
     undefined = Enum.reject(terms, &(&1 == term or Map.has_key?(rec.terms, &1)))
-    found = Enum.map((shown && shown.found) || [], &found_url(ctx, t, &1))
+    found = Enum.map((shown && shown.found) || [], &found_url(ctx, t, &1, shown))
     reshows = resolve((shown && shown.reshows) || [], t.stem)
     not_open = Enum.reject(reshows, &MapSet.member?(rec.open, &1))
 
@@ -617,7 +619,7 @@ defmodule Socrates.Ratified do
     first_date = t.first |> String.split(" ") |> hd()
 
     for p <- open, not Map.has_key?(gone, "#{t.stem}##{p.key}") do
-      found = for ref <- Map.get(p.ev, :found, []), do: (case found_url(ctx, t, ref) do {:ok, u} -> u; _ -> ref end)
+      found = for ref <- Map.get(p.ev, :found, []), do: (case found_url(ctx, t, ref, p.ev) do {:ok, u} -> u; _ -> ref end)
       reshows = resolve(Map.get(p.ev, :reshows, []), t.stem)
 
       date = p.ev[:date] || first_date
@@ -724,7 +726,26 @@ defmodule Socrates.Ratified do
     end
   end
 
-  defp found_url(ctx, t, ref) do
+  # found in "<fragment>": the one line of the same thread, before the turn
+  # that shows the sentence, that holds those words.
+  defp found_url(ctx, t, ref, shown) do
+    cond do
+      m = Regex.run(@fragment, ref) -> found_fragment(ctx, t, ref, Enum.at(m, 1), shown)
+      true -> found_line(ctx, t, ref)
+    end
+  end
+
+  defp found_fragment(ctx, t, ref, words, shown) do
+    hits = for {n, l} <- Enum.sort(t.lines), n < shown.turn_line, String.contains?(l, words), do: n
+
+    case hits do
+      [n] -> {:ok, "#{ctx.base_url}/blob/#{t.commit}/#{t.path}?plain=1#L#{n}"}
+      [] -> {:error, "found in #{ref}: no line before its turn holds it"}
+      _ -> {:error, "found in #{ref}: #{length(hits)} lines before its turn hold it; quote more of the line"}
+    end
+  end
+
+  defp found_line(ctx, t, ref) do
     case Regex.run(@found_ref, ref) do
       [_, stem, line] ->
         stem = if stem == "", do: t.stem, else: stem
@@ -737,7 +758,7 @@ defmodule Socrates.Ratified do
         end
 
       _ ->
-        {:error, "found in #{ref}: not of the form <transcript>#L<line>"}
+        {:error, "found in #{ref}: not of the form <transcript>#L<line> or \"<words of an earlier line>\""}
     end
   end
 end

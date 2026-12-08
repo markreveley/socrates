@@ -43,7 +43,11 @@ Examples:
 - **Type:** `rule`, or `definition of *<term>*`, the term being the one the sentence defines.
 - **Clauses:** after the type, any of `rests on`, `found in` and `reshows`, each at most once, in any order, each followed by its items separated by `, `. A header with any other clause, or an item holding a space, is not a labelled sentence.
 - **Rests on:** ids of statements. `#<label>` is short for a statement ratified earlier in the same thread (section 4 gives ids).
-- **Found in:** where the sentence was found, when it was not first said in this thread: `<file>#L<line>`, `<file>` being the name, without `.md`, of a committed file in the repository, such as an earlier transcript (`2026-12-06_socrates-ratify-v0#L212`). It is how an audit points at a decision made in prose that no one labelled. The file need not be a transcript the export script wrote: the script checks only that exactly one committed file has that name, that it is unchanged since its last commit, and that it has that line. It does not check that the line says what the sentence says.
+- **Found in:** where the sentence was decided, when that is not the line that shows it; a sentence shown as it is decided has none. Each place is one of:
+  - `<file>#L<line>`, for an earlier thread: `<file>` is the name, without `.md`, of a committed file in the repository, such as an earlier transcript (`2026-12-06_socrates-ratify-v0#L212`). It is how an audit points at a decision made in prose that no one labelled. The file need not be a transcript the export script wrote: the script checks only that exactly one committed file has that name, that it is unchanged since its last commit, and that it has that line.
+  - `"<words>"`, for the same thread, whose line numbers do not exist while it runs: words copied from the earlier line, in straight or curly quotes, holding no colon and no `, `. Exactly one line of the thread before the turn that shows the sentence must hold them; that line is the place. It is how a sentence shown at the end of a thread points at the decision made in prose earlier in it.
+
+  The script does not check that the place says what the sentence says.
 - **Reshows:** ids of proposals open in earlier threads (section 6) that this sentence shows again, reworded or not. A proposal's id is the `id:` in its file.
 - **Words:** everything after the header's `: `, copied exactly as they stand, Markdown included. They hold no `**` (bold) and no backtick; a line that does is refused.
 - **Marked terms:** text between single asterisks, `*term*`. Letters right after the closing asterisk are not part of the term, so a plural is written `*statement*s` and marks `statement`. Terms are compared in lower case: `*Statement*` at the start of a sentence marks `statement`. A definition's own term needs no other definition.
@@ -90,7 +94,7 @@ A ratification is refused when:
 4. it marks a term with no definition in the record (D5, D7);
 5. it is a definition of a term the record already defines (D6: the form of supersession is ratified later, as a rule, so v0 refuses this case);
 6. it is an own-words line that names no type, or a labelled sentence whose words hold `**` or a backtick;
-7. a place it was `found in` is not exactly one committed, unchanged file of that name, or that file has no such line;
+7. a place it was `found in` is not exactly one committed, unchanged file of that name, or that file has no such line; or quoted words that no line, or more than one line, of the thread before the sentence's turn holds;
 8. it `reshows` an id that is not a proposal left open in an earlier thread.
 
 ## 6. What the script writes
@@ -155,4 +159,4 @@ The operator approved the agent's recommendation on each, on 2026-12-07:
 
 On 2026-12-07 the operator also retired the `proposals.md` beside each transcript: proposals are filed in dated folders, one file each, pointing at the thread they came from (section 6).
 
-On 2026-12-08 the operator approved four more: the `propose` form for his own words (section 3); `found in`, so a sentence found in an earlier thread points at it (section 2); `reshows`, so a proposal shown again in a later thread is replaced by the newer showing (sections 2 and 6); and taking out a proposal whose exact words are already in the record (section 6).
+On 2026-12-08 the operator approved four more: the `propose` form for his own words (section 3); `found in`, so a sentence found in an earlier thread points at it (section 2), and, approved the same day, quoted words for a place earlier in the same thread; `reshows`, so a proposal shown again in a later thread is replaced by the newer showing (sections 2 and 6); and taking out a proposal whose exact words are already in the record (section 6).
