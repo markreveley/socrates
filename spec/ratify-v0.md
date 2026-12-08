@@ -80,7 +80,7 @@ The script gives each statement an id taken from where it came from, so running 
 
 ## 5. What the script refuses
 
-Each refusal is of one line, says why, and stops nothing else: the other lines of the transcript are still read. The script prints every refused line with the reason. A refused sentence, an agent's or the operator's own words, stays a proposal (section 6), with the reason in its file.
+Each refusal is of one line, says why, and stops nothing else: the other lines of the transcript are still read. The script prints every refused line with the reason, for the transcripts named on its command line (for all of them, when none is named), so a run reports its own thread's refusals and not an earlier thread's again. A refused sentence, an agent's or the operator's own words, stays a proposal (section 6), with the reason in its file.
 
 A ratification is refused when:
 

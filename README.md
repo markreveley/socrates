@@ -63,7 +63,9 @@ The form an author writes by hand, read as input rather than printed, is
 A record built from ratifications in threads (plan ratified-in-threads) has
 one command, run in the git repository that holds the transcripts; the form
 of the ratify line and of a labelled sentence is
-[`spec/ratify-v0.md`](spec/ratify-v0.md):
+[`spec/ratify-v0.md`](spec/ratify-v0.md), and
+[`docs/06-ratifying-in-threads.md`](docs/06-ratifying-in-threads.md) explains it
+from the ground up, with examples:
 
 ```
 socrates ratified --record dag/ratified --proposed dag/proposed 2026/12/2026-12-07/outputs/x/2026-12-07_x.md

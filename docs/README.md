@@ -37,6 +37,13 @@ Read in order:
    `intake`/`add`/`re-prose`, the judge-eval corrected to
    judge-as-annotator, the dosage that avoids T5-at-volume, and a
    zero-build version that fits inside week one.
+6. [**06-ratifying-in-threads.md**](06-ratifying-in-threads.md) — the
+   record as the plan ratified-in-threads builds it, from the ground up:
+   the words, the life of a statement, what the operator writes (and the
+   lines that look like rulings and aren't), what an agent writes (`rests
+   on`, `found in`, `reshows`), what `socrates ratified` writes and what
+   each field means, the refusals, and two sample threads run end to end.
+   Documents 1 to 5 describe the earlier store and record commands.
 
 Alongside the reading order:
 [**code-walkthrough.md**](code-walkthrough.md) — the tutorial: the 0001

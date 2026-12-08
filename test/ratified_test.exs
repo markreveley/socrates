@@ -489,6 +489,22 @@ defmodule Socrates.RatifiedTest do
     assert {0, _} = ratified(dir, ["--check"])
   end
 
+  test "a run prints the refusals of the transcripts it was given, not of the others it reads", %{tmp_dir: dir} do
+    repo(dir)
+    put(dir, @t1, transcript([{:claude, "[2] rule: One MAY be."}, {:user, "2026-12-07 09:26", "\"x\" ratify"}]))
+    commit(dir)
+    {0, out1} = ratified(dir, [@t1])
+    assert out1 =~ "refused"
+    commit(dir)
+    put(dir, @t2, transcript([{:claude, "[1] rule: Two MAY be."}, {:user, "2026-12-08 09:00", "ratify 1"}]))
+    commit(dir)
+    {0, out2} = ratified(dir, [@t2])
+    refute out2 =~ "refused"
+    commit(dir)
+    {0, out3} = ratified(dir, ["--check"])
+    assert out3 =~ "refused"
+  end
+
   test "a reshown proposal left open again is replaced by the newer one", %{tmp_dir: dir} do
     two_threads(dir, [{:claude, "[1] rule, reshows #{@stem}#2: One MAY be, again."}, {:user, "2026-12-08 09:00", "not yet"}])
     {0, _} = ratified(dir, [@t2])

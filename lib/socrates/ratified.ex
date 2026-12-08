@@ -109,7 +109,12 @@ defmodule Socrates.Ratified do
       end
     end
 
-    for t <- ordered, {line, text, reason} <- reports[t.stem].refused do
+    # Refusals are printed for the transcripts named on the command line, or
+    # for all of them when none is named: an earlier thread's refusals are
+    # not this run's news.
+    named_here = MapSet.new(files, rel)
+
+    for t <- ordered, files == [] or MapSet.member?(named_here, t.path), {line, text, reason} <- reports[t.stem].refused do
       IO.puts("refused #{t.path}:#{line}: #{text}: #{reason}")
     end
 
