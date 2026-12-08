@@ -19,8 +19,9 @@ defmodule Socrates.Ratified do
   @user_heading ~r/^## User(?: \((?:(\d{4}-\d{2}-\d{2}) )?(\d{2}:\d{2})\))?$/
   @agent_heading ~r/^## Claude$/
   @checksum ~r/^- turns: sha256:([0-9a-f]{64})$/m
-  @labelled ~r/^\[([1-9][0-9]*)\] (rule|definition of \*([^*]+)\*)(?:, rests on (.+?))?: (.*)$/u
-  @own ~r/^["“”](.*)["“”] ratify(?: (.+))?$/iu
+  @labelled ~r/^\[([1-9][0-9]*)\] (rule|definition of \*([^*:]+)\*)((?:, [^:]*)?): (.*)$/u
+  @own ~r/^["“”](.*)["“”] (ratify|propose)(?: (.+))?$/iu
+  @found_ref ~r/^([^#\s]*)#L([1-9][0-9]*)$/
   @ratify ~r/^ratify (.+)$/i
   @reject ~r/^reject (\S+)(?: (.*))?$/i
   @marked ~r/\*([^*]+)\*/u
@@ -57,10 +58,12 @@ defmodule Socrates.Ratified do
     named = for({_, s} <- existing, do: s["transcript"]) ++ Map.values(old_proposals)
     paths = Enum.uniq(Enum.map(files, rel) ++ named)
 
-    transcripts = Enum.map(paths, &read_transcript!(root, &1))
+    files_in_repo = git!(["ls-files"]) |> String.split("\n", trim: true)
+    transcripts = with_reshown(root, files_in_repo, Enum.map(paths, &read_transcript!(root, &1)))
+    ctx = %{base_url: base_url, found: found_map(root, files_in_repo, transcripts)}
 
     ordered = Enum.sort_by(transcripts, &{&1.first, &1.stem})
-    {statements, reports} = derive(ordered, base_url)
+    {statements, reports, gone} = derive(ordered, ctx)
     by_id = Map.new(statements, &{&1.id, &1})
 
     problems = check_record(root, existing, by_id)
@@ -82,7 +85,7 @@ defmodule Socrates.Ratified do
 
     end
 
-    want = for t <- ordered, {path, text} <- proposals(t, reports[t.stem], base_url), into: %{}, do: {Path.join(proposed_rel, path), text}
+    want = for t <- ordered, {path, text} <- proposals(t, reports[t.stem], ctx, gone), into: %{}, do: {Path.join(proposed_rel, path), text}
     read = MapSet.new(ordered, & &1.path)
 
     for {path, text} <- Enum.sort(want), File.read(Path.join(root, path)) != {:ok, text} do
@@ -96,11 +99,13 @@ defmodule Socrates.Ratified do
     end
 
     for {path, tr} <- Enum.sort(old_proposals), MapSet.member?(read, tr), not Map.has_key?(want, path) do
+      why = Map.get(gone, proposal_id(root, path), "ruled on in its thread")
+
       if check? do
-        IO.puts("proposal no longer open: #{path}")
+        IO.puts("proposal no longer open: #{path}: #{why}")
       else
         File.rm!(Path.join(root, path))
-        IO.puts("removed #{path}, no longer open")
+        IO.puts("removed #{path}: #{why}")
       end
     end
 
@@ -249,12 +254,13 @@ defmodule Socrates.Ratified do
 
     cond do
       m = Regex.run(@own, l) ->
-        [_, words | rest] = m
+        [_, words, mode | rest] = m
         k = st.own + 1
         id = "t#{st.turn}" <> if(k > 1, do: "-#{k}", else: "")
-        type = own_type(List.first(rest))
+        type_text = List.first(rest)
+        type = own_type(type_text)
         st = %{st | own: k}
-        push(st, %{ev: :own, line: n, text: line, words: words, type: type, id: id, date: st.date, at: at(st)})
+        push(st, %{ev: :own, mode: String.downcase(mode), line: n, text: line, words: words, type: type, type_text: type_text, id: id, date: st.date, at: at(st)})
 
       m = Regex.run(@ratify, l) ->
         case labels(Enum.at(m, 1)) do
@@ -306,8 +312,8 @@ defmodule Socrates.Ratified do
   end
 
   defp agent_line(line, n, st) do
-    case Regex.run(@labelled, line) do
-      [_, label, type, term, rests, words] ->
+    with [_, label, type, term, extras, words] <- Regex.run(@labelled, line),
+         {:ok, x} <- clauses(extras) do
         bad =
           cond do
             String.contains?(words, "**") -> "its words hold bold (**)"
@@ -322,29 +328,77 @@ defmodule Socrates.Ratified do
           text: line,
           label: String.to_integer(label),
           type: if(type == "rule", do: {:rule, nil}, else: {:definition, term |> String.trim() |> String.downcase()}),
-          rests: if(rests == "", do: [], else: String.split(rests, ", ")),
+          rests: x.rests,
+          found: x.found,
+          reshows: x.reshows,
           words: words,
           bad: bad
         })
-
-      _ ->
-        st
+    else
+      _ -> st
     end
   end
 
+  # The header's clauses after the type: rests on, found in, reshows, each at
+  # most once, in any order, their items separated by ", ".
+  defp clauses(""), do: {:ok, %{rests: [], found: [], reshows: []}}
+
+  defp clauses(", " <> s) do
+    keys = [{"rests on ", :rests}, {"found in ", :found}, {"reshows ", :reshows}]
+
+    s
+    |> String.split(", ")
+    |> Enum.reduce_while({nil, %{}}, fn tok, {cur, acc} ->
+      case Enum.find(keys, fn {kw, _} -> String.starts_with?(tok, kw) end) do
+        {kw, k} ->
+          if Map.has_key?(acc, k), do: {:halt, :error}, else: {:cont, {k, Map.put(acc, k, [String.replace_prefix(tok, kw, "")])}}
+
+        nil when cur == nil ->
+          {:halt, :error}
+
+        nil ->
+          {:cont, {cur, Map.update!(acc, cur, &(&1 ++ [tok]))}}
+      end
+    end)
+    |> case do
+      :error ->
+        :error
+
+      {_, acc} ->
+        if Enum.any?(Map.values(acc), fn l -> Enum.any?(l, &(&1 == "" or String.contains?(&1, " "))) end),
+          do: :error,
+          else: {:ok, Map.merge(%{rests: [], found: [], reshows: []}, acc)}
+    end
+  end
+
+  defp clauses(_), do: :error
+
   ## Deriving the statements
 
-  defp derive(transcripts, base_url) do
-    {stmts, reports, _} =
-      Enum.reduce(transcripts, {[], %{}, %{ids: MapSet.new(), terms: %{}}}, fn t, {acc, reports, rec} ->
-        {new, report, rec} = derive_one(t, base_url, rec)
+  # Returns the statements, each transcript's report, and the proposals that
+  # are gone though open in their thread: shown again in a later thread
+  # (reshows), or whose words are already in the record.
+  defp derive(transcripts, ctx) do
+    init = %{ids: MapSet.new(), terms: %{}, open: MapSet.new(), superseded: %{}}
+
+    {stmts, reports, rec} =
+      Enum.reduce(transcripts, {[], %{}, init}, fn t, {acc, reports, rec} ->
+        {new, report, rec} = derive_one(t, ctx, rec)
         {acc ++ new, Map.put(reports, t.stem, report), rec}
       end)
 
-    {stmts, reports}
+    dups =
+      for t <- transcripts, p <- reports[t.stem].open, s = Enum.find(stmts, &same_words?(&1, p)), into: %{} do
+        {"#{t.stem}##{p.key}", "its words are already in the record, as #{s.id}"}
+      end
+
+    shown_again = Map.new(rec.superseded, fn {id, by} -> {id, "shown again, as #{by}"} end)
+    {stmts, reports, Map.merge(dups, shown_again)}
   end
 
-  defp derive_one(t, base_url, rec) do
+  defp same_words?(s, p), do: s.words == p.ev.words and (p.type == nil or p.type == s.type)
+
+  defp derive_one(t, ctx, rec) do
     shown = Enum.filter(t.events, &(&1.ev == :shown))
     counts = Enum.frequencies_by(shown, & &1.label)
 
@@ -352,8 +406,9 @@ defmodule Socrates.Ratified do
 
     st =
       Enum.reduce(t.events, init, fn
-        %{ev: :shown}, st ->
-          st
+        %{ev: :shown} = e, st ->
+          again = for id <- resolve(e.reshows, t.stem), MapSet.member?(st.rec.open, id), into: %{}, do: {id, "#{t.stem}##{e.label}"}
+          put_in(st.rec.superseded, Map.merge(again, st.rec.superseded))
 
         %{ev: :reject} = e, st ->
           case label_state(e.label, e.line, shown, counts, st.ruled) do
@@ -365,7 +420,7 @@ defmodule Socrates.Ratified do
           Enum.reduce(e.labels, st, fn label, st ->
             with {:ok, s} <- label_state(label, e.line, shown, counts, st.ruled),
                  nil <- s.bad,
-                 {:ok, stmt} <- make(t, base_url, st.rec, "#{label}", s.type, resolve(s.rests, t.stem), s.words, "agent", e, s.line) do
+                 {:ok, stmt} <- make(t, ctx, st.rec, "#{label}", s.type, resolve(s.rests, t.stem), s.words, "agent", e, s) do
               add(st, stmt, label)
             else
               {:error, why} -> st |> refuse(e, "#{label}: #{why}") |> note(label, e, why)
@@ -373,14 +428,21 @@ defmodule Socrates.Ratified do
             end
           end)
 
+        %{ev: :own, mode: "propose", type: nil, type_text: tt} = e, st when tt != nil ->
+          why = "names a type that is neither rule nor definition of <term>"
+          %{refuse(st, e, why) | own_open: [{e, [{e.line, why}]} | st.own_open]}
+
+        %{ev: :own, mode: "propose"} = e, st ->
+          %{st | own_open: [{e, []} | st.own_open]}
+
         %{ev: :own, type: nil} = e, st ->
-          why = "names no type: write `ratify rule` or `ratify definition of <term>`"
-          %{refuse(st, e, why) | own_open: [{e, why} | st.own_open]}
+          why = "names no type: write `ratify rule` or `ratify definition of <term>`, or `propose` to file it as a proposal"
+          %{refuse(st, e, why) | own_open: [{e, [{e.line, why}]} | st.own_open]}
 
         %{ev: :own} = e, st ->
-          case make(t, base_url, st.rec, e.id, e.type, [], e.words, "operator", e, nil) do
+          case make(t, ctx, st.rec, e.id, e.type, [], e.words, "operator", e, nil) do
             {:ok, stmt} -> add(st, stmt, nil)
-            {:error, why} -> %{refuse(st, e, why) | own_open: [{e, why} | st.own_open]}
+            {:error, why} -> %{refuse(st, e, why) | own_open: [{e, [{e.line, why}]} | st.own_open]}
           end
       end)
 
@@ -396,9 +458,11 @@ defmodule Socrates.Ratified do
     own_open =
       st.own_open
       |> Enum.reverse()
-      |> Enum.map(fn {e, why} -> %{key: e.id, ev: e, by: "operator", type: e.type, rests: [], why: [{e.line, why}]} end)
+      |> Enum.map(fn {e, why} -> %{key: e.id, ev: e, by: "operator", type: e.type, rests: [], why: why} end)
 
-    {Enum.reverse(st.stmts), %{open: open ++ own_open, refused: Enum.reverse(st.refused)}, st.rec}
+    open = open ++ own_open
+    rec = %{st.rec | open: Enum.reduce(open, st.rec.open, &MapSet.put(&2, "#{t.stem}##{&1.key}"))}
+    {Enum.reverse(st.stmts), %{open: open, refused: Enum.reverse(st.refused)}, rec}
   end
 
   defp refuse(st, e, why), do: %{st | refused: [{e.line, e.text, why} | st.refused]}
@@ -426,21 +490,28 @@ defmodule Socrates.Ratified do
 
   defp resolve(ids, stem), do: Enum.map(ids, &if(String.starts_with?(&1, "#"), do: stem <> &1, else: &1))
 
-  defp make(t, base_url, rec, key, {type, term}, rests, words, by, e, shown_line) do
+  defp make(t, ctx, rec, key, {type, term}, rests, words, by, e, shown) do
     id = "#{t.stem}##{key}"
     terms = @marked |> Regex.scan(words) |> Enum.map(fn [_, x] -> x |> String.trim() |> String.downcase() end) |> Enum.uniq()
     missing = Enum.reject(rests, &MapSet.member?(rec.ids, &1))
     undefined = Enum.reject(terms, &(&1 == term or Map.has_key?(rec.terms, &1)))
+    found = Enum.map((shown && shown.found) || [], &found_url(ctx, t, &1))
+    reshows = resolve((shown && shown.reshows) || [], t.stem)
+    not_open = Enum.reject(reshows, &MapSet.member?(rec.open, &1))
 
     cond do
       missing != [] -> {:error, "rests on #{Enum.join(missing, ", ")}, not in the record"}
       undefined != [] -> {:error, "marks #{Enum.map_join(undefined, ", ", &"*#{&1}*")}, which has no definition in the record"}
       term && Map.has_key?(rec.terms, term) -> {:error, "*#{term}* is already defined, by #{rec.terms[term]}"}
-      true -> {:ok, %{id: id, term: term, file: render(t, base_url, id, type, term, rests, terms, by, e, shown_line, words)}}
+      why = Enum.find_value(found, fn {:error, why} -> why; _ -> nil end) -> {:error, why}
+      not_open != [] -> {:error, "reshows #{Enum.join(not_open, ", ")}, not a proposal open in an earlier thread"}
+      true ->
+        extra = %{found: for({:ok, u} <- found, do: u), reshows: reshows}
+        {:ok, %{id: id, term: term, type: {type, term}, words: words, file: render(t, ctx.base_url, id, type, term, rests, terms, by, e, shown && shown.line, words, extra)}}
     end
   end
 
-  defp render(t, base_url, id, type, term, rests, terms, by, e, shown_line, words) do
+  defp render(t, base_url, id, type, term, rests, terms, by, e, shown_line, words, extra) do
     [
       "---",
       "id: #{id}",
@@ -454,6 +525,8 @@ defmodule Socrates.Ratified do
       "line: #{e.line}",
       if(shown_line, do: "shown: #{shown_line}"),
       "source: #{base_url}/blob/#{t.commit}/#{t.path}?plain=1#L#{e.line}",
+      if(extra.found != [], do: "found_in: [#{Enum.join(extra.found, ", ")}]"),
+      if(extra.reshows != [], do: "reshows: [#{Enum.join(extra.reshows, ", ")}]"),
       "---",
       "",
       words,
@@ -535,10 +608,13 @@ defmodule Socrates.Ratified do
         do: {Path.relative_to(f, root), tr}
   end
 
-  defp proposals(t, %{open: open}, base_url) do
+  defp proposals(t, %{open: open}, ctx, gone) do
     first_date = t.first |> String.split(" ") |> hd()
 
-    for p <- open do
+    for p <- open, not Map.has_key?(gone, "#{t.stem}##{p.key}") do
+      found = for ref <- Map.get(p.ev, :found, []), do: (case found_url(ctx, t, ref) do {:ok, u} -> u; _ -> ref end)
+      reshows = resolve(Map.get(p.ev, :reshows, []), t.stem)
+
       date = p.ev[:date] || first_date
       {type, term} = p.type || {"none", nil}
       terms = @marked |> Regex.scan(p.ev.words) |> Enum.map(fn [_, x] -> x |> String.trim() |> String.downcase() end) |> Enum.uniq()
@@ -555,7 +631,9 @@ defmodule Socrates.Ratified do
           "date: #{date}",
           "transcript: #{t.path}",
           "line: #{p.ev.line}",
-          "source: #{base_url}/blob/#{t.commit}/#{t.path}?plain=1#L#{p.ev.line}",
+          "source: #{ctx.base_url}/blob/#{t.commit}/#{t.path}?plain=1#L#{p.ev.line}",
+          if(found != [], do: "found_in: [#{Enum.join(found, ", ")}]"),
+          if(reshows != [], do: "reshows: [#{Enum.join(reshows, ", ")}]"),
           if(p.why != [], do: "refused:"),
           for({n, why} <- p.why, do: "  - \"line #{n}: #{String.replace(why, "\"", "'")}\""),
           "---",
@@ -568,6 +646,93 @@ defmodule Socrates.Ratified do
         |> Enum.join("\n")
 
       {Path.join(date, "#{t.stem}-#{p.key}.md"), text}
+    end
+  end
+
+  defp proposal_id(root, path) do
+    case Regex.run(~r/^id: (.+)$/m, File.read!(Path.join(root, path))) do
+      [_, id] -> id
+      _ -> nil
+    end
+  end
+
+  ## Other transcripts a thread points at
+
+  # A sentence that reshows a proposal needs that proposal's thread read too,
+  # so the result depends on the transcripts alone and not on which files
+  # are in the proposals' folders.
+  defp with_reshown(root, files, ts) do
+    have = MapSet.new(ts, & &1.stem)
+
+    more =
+      for t <- ts, %{ev: :shown, reshows: ids} <- t.events, id <- ids, [stem, _] = String.split(id, "#", parts: 2),
+          stem != "", not MapSet.member?(have, stem), path = located(files, stem), path != nil,
+          tr = soft_read(root, path), tr != nil,
+          do: tr
+
+    more = Enum.uniq_by(more, & &1.stem)
+    if more == [], do: ts, else: with_reshown(root, files, ts ++ more)
+  end
+
+  defp located(files, stem) do
+    case Enum.filter(files, &(Path.basename(&1) == stem <> ".md")) do
+      [path] -> path
+      _ -> nil
+    end
+  end
+
+  defp soft_read(root, path) do
+    read_transcript!(root, path)
+  catch
+    {:fail, _, _} -> nil
+  end
+
+  # found in <transcript>#L<line>: any committed file of that name, which
+  # need not be a transcript the export script wrote; the script checks only
+  # that it is committed, unchanged, and has the line.
+  defp found_map(root, files, ts) do
+    stems =
+      for(t <- ts, %{ev: :shown, found: refs} <- t.events, ref <- refs, [_, stem, _] <- [Regex.run(@found_ref, ref)],
+        do: if(stem == "", do: t.stem, else: stem))
+      |> Enum.uniq()
+
+    Map.new(stems, fn stem ->
+      {stem,
+       case Enum.filter(files, &(Path.basename(&1) == stem <> ".md")) do
+         [] -> {:error, "no committed file #{stem}.md in the repository"}
+         [_, _ | _] -> {:error, "more than one file #{stem}.md in the repository"}
+         [path] -> found_file(root, path)
+       end}
+    end)
+  end
+
+  defp found_file(root, path) do
+    full = Path.join(root, path)
+
+    with {:ok, ""} <- git(["status", "--porcelain", "--", full]),
+         {:ok, c} when c != "" <- git(["log", "-1", "--format=%H", "--", full]) do
+      text = File.read!(full)
+      n = length(String.split(text, "\n")) - if(String.ends_with?(text, "\n"), do: 1, else: 0)
+      {:ok, %{path: path, commit: String.trim(c), lines: n}}
+    else
+      _ -> {:error, "#{path} is not committed, or was changed since"}
+    end
+  end
+
+  defp found_url(ctx, t, ref) do
+    case Regex.run(@found_ref, ref) do
+      [_, stem, line] ->
+        stem = if stem == "", do: t.stem, else: stem
+        line = String.to_integer(line)
+
+        case ctx.found[stem] do
+          {:ok, f} when line <= f.lines -> {:ok, "#{ctx.base_url}/blob/#{f.commit}/#{f.path}?plain=1#L#{line}"}
+          {:ok, f} -> {:error, "found in #{ref}: #{f.path} has no line #{line}"}
+          {:error, why} -> {:error, "found in #{ref}: #{why}"}
+        end
+
+      _ ->
+        {:error, "found in #{ref}: not of the form <transcript>#L<line>"}
     end
   end
 end

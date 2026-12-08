@@ -360,7 +360,7 @@ defmodule Socrates.RatifiedTest do
     {0, out} = socrates(dir, ["ratified", "--record", "record", "--proposed", "proposed", @t1])
     assert statement?(dir, "1")
     refute proposal?(dir, "2026-12-07", "1")
-    assert out =~ "no longer open"
+    assert out =~ "ruled on in its thread"
   end
 
   test "nodes in the proposals' folders that name no transcript are left alone", %{tmp_dir: dir} do
@@ -388,6 +388,137 @@ defmodule Socrates.RatifiedTest do
     commit(dir)
     {0, _} = socrates(dir, ["ratified", "--record", "record", "--proposed", "proposed", a, b])
     assert File.read!(Path.join(dir, "record/2026-12-08_b/4.md")) =~ "rests_on: [2026-12-07_a#1]"
+  end
+
+  ## Filing on purpose, citing where it was found, showing again
+
+  @t2 "2026/12/2026-12-08/outputs/more/2026-12-08_more.md"
+  @stem2 "2026-12-08_more"
+
+  defp ratified(dir, args \\ []), do: socrates(dir, ["ratified", "--record", "record", "--proposed", "proposed" | args])
+
+  test "own words with propose are filed as a proposal, with no refusal", %{tmp_dir: dir} do
+    {0, out, _} = run_one(dir, [{:user, "2026-12-07 09:26", "\"A *widget* MAY wait.\" propose"}])
+    refute out =~ "refused"
+    p = proposal(dir, "2026-12-07", "t1")
+    assert p =~ "type: none\n"
+    assert p =~ "terms: [widget]"
+    assert p =~ "worded_by: operator"
+    refute p =~ "refused:"
+    refute statement?(dir, "t1")
+  end
+
+  test "propose may name a type, and the terms need no definition yet", %{tmp_dir: dir} do
+    {0, out, _} = run_one(dir, [{:user, "2026-12-07 09:26", "“A *widget* MAY wait.” Propose rule.\n\"One MAY wait.\" propose rule"}])
+    assert proposal(dir, "2026-12-07", "t1") =~ "type: rule\n"
+    assert proposal(dir, "2026-12-07", "t1-2") =~ "type: rule\n"
+    refute statement?(dir, "t1-2")
+    refute out =~ "refused"
+  end
+
+  test "propose with a type it cannot read is refused, and still filed", %{tmp_dir: dir} do
+    {0, out, _} = run_one(dir, [{:user, "2026-12-07 09:26", "\"A widget MAY wait.\" propose banana"}])
+    assert out =~ "refused"
+    assert proposal(dir, "2026-12-07", "t1") =~ "neither rule nor definition"
+  end
+
+  test "own words with ratify and no type are refused, filed, and the refusal names propose", %{tmp_dir: dir} do
+    {0, out, _} = run_one(dir, [{:user, "2026-12-07 09:26", "\"A widget MAY wait.\" ratify"}])
+    assert out =~ "propose"
+    assert proposal(dir, "2026-12-07", "t1") =~ "type: none"
+  end
+
+  test "found in links a statement to a line of another file, at its commit", %{tmp_dir: dir} do
+    repo(dir)
+    put(dir, "old/2026-11-20_old-thread.md", "# an old transcript, no checksum\n\nline 3\nyes, do that\n")
+    put(dir, @t1, transcript([{:claude, "[1] rule, found in 2026-11-20_old-thread#L4: One MAY be."}, {:user, "2026-12-07 09:26", "ratify 1"}]))
+    sha = commit(dir)
+    {0, _} = ratified(dir, [@t1])
+    assert statement(dir, "1") =~ "found_in: [https://github.com/owner/rec/blob/#{sha}/old/2026-11-20_old-thread.md?plain=1#L4]\n"
+    commit(dir)
+    assert {0, _} = ratified(dir, ["--check"])
+  end
+
+  test "found in a line the file does not have, or a file not there, refuses the ratification", %{tmp_dir: dir} do
+    repo(dir)
+    put(dir, "old/2026-11-20_old-thread.md", "one\ntwo\n")
+
+    put(dir, @t1, transcript([
+      {:claude, "[1] rule, found in 2026-11-20_old-thread#L3: One MAY be.\n[2] rule, found in 2026-11-21_nowhere#L1: Two MAY be."},
+      {:user, "2026-12-07 09:26", "ratify 1, 2"}
+    ]))
+
+    commit(dir)
+    {0, out} = ratified(dir, [@t1])
+    refute statement?(dir, "1")
+    refute statement?(dir, "2")
+    assert out =~ "has no line 3"
+    assert out =~ "no committed file 2026-11-21_nowhere.md"
+    assert proposal(dir, "2026-12-07", "1") =~ "found_in: [2026-11-20_old-thread#L3]"
+  end
+
+  test "a clause the header does not know makes the line conversation", %{tmp_dir: dir} do
+    {0, out, _} = run_one(dir, [{:claude, "[1] rule, seen in x#L1: One MAY be."}, {:user, "2026-12-07 09:26", "ratify 1"}])
+    assert out =~ "never shown"
+  end
+
+  defp two_threads(dir, second) do
+    repo(dir)
+    put(dir, @t1, transcript([{:claude, "[2] rule: One MAY be."}, {:user, "2026-12-07 09:26", "later"}]))
+    commit(dir)
+    {0, _} = ratified(dir, [@t1])
+    commit(dir)
+    put(dir, @t2, transcript(second))
+    commit(dir)
+  end
+
+  test "a sentence that reshows a proposal takes its place, and the statement says so", %{tmp_dir: dir} do
+    two_threads(dir, [{:claude, "[1] rule, reshows #{@stem}#2: One MAY be, again."}, {:user, "2026-12-08 09:00", "ratify 1"}])
+    assert proposal?(dir, "2026-12-07", "2")
+    {0, out} = ratified(dir, [@t2])
+    refute proposal?(dir, "2026-12-07", "2")
+    assert out =~ "shown again, as #{@stem2}#1"
+    assert File.read!(Path.join(dir, "record/#{@stem2}/1.md")) =~ "reshows: [#{@stem}#2]\n"
+    commit(dir)
+    assert {0, _} = ratified(dir, ["--check"])
+  end
+
+  test "a reshown proposal left open again is replaced by the newer one", %{tmp_dir: dir} do
+    two_threads(dir, [{:claude, "[1] rule, reshows #{@stem}#2: One MAY be, again."}, {:user, "2026-12-08 09:00", "not yet"}])
+    {0, _} = ratified(dir, [@t2])
+    refute proposal?(dir, "2026-12-07", "2")
+    assert File.read!(Path.join(dir, "proposed/2026-12-08/#{@stem2}-1.md")) =~ "reshows: [#{@stem}#2]"
+  end
+
+  test "reshows of something that is not an open proposal refuses the ratification", %{tmp_dir: dir} do
+    two_threads(dir, [{:claude, "[1] rule, reshows #{@stem}#9: One MAY be."}, {:user, "2026-12-08 09:00", "ratify 1"}])
+    {0, out} = ratified(dir, [@t2])
+    assert out =~ "not a proposal open in an earlier thread"
+    assert proposal?(dir, "2026-12-07", "2")
+  end
+
+  test "the reshown thread is read even when no file names it, so the record depends on the transcripts alone", %{tmp_dir: dir} do
+    repo(dir)
+    put(dir, @t1, transcript([{:claude, "[2] rule: One MAY be."}, {:user, "2026-12-07 09:26", "later"}]))
+    put(dir, @t2, transcript([{:claude, "[1] rule, reshows #{@stem}#2: One MAY be."}, {:user, "2026-12-08 09:00", "ratify 1"}]))
+    commit(dir)
+    {0, _} = ratified(dir, [@t2])
+    assert File.exists?(Path.join(dir, "record/#{@stem2}/1.md"))
+    refute proposal?(dir, "2026-12-07", "2")
+  end
+
+  test "a proposal whose exact words a later thread ratified is taken out", %{tmp_dir: dir} do
+    two_threads(dir, [{:claude, "[1] rule: One MAY be."}, {:user, "2026-12-08 09:00", "ratify 1"}])
+    {0, out} = ratified(dir, [@t2])
+    refute proposal?(dir, "2026-12-07", "2")
+    assert out =~ "already in the record, as #{@stem2}#1"
+  end
+
+  test "a proposal with other words, or another type, stays", %{tmp_dir: dir} do
+    two_threads(dir, [{:claude, "[1] rule: One MAY be!\n[3] definition of *one*: One MAY be."}, {:user, "2026-12-08 09:00", "ratify 1, 3"}])
+    {0, _} = ratified(dir, [@t2])
+    assert File.exists?(Path.join(dir, "record/#{@stem2}/3.md"))
+    assert proposal?(dir, "2026-12-07", "2")
   end
 
   ## The checks (D7)

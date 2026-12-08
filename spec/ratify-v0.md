@@ -1,7 +1,7 @@
 ---
 title: "Ratify v0: the ratify line and the labelled sentence"
 status: normative; approved by the operator on 2026-12-07, with the agent's recommendation on each of the five questions (plan ratified-in-threads, step 1). The script is `socrates ratified` (lib/socrates/ratified.ex).
-date: 2026-12-06, approved 2026-12-07
+date: 2026-12-06, approved 2026-12-07, extended 2026-12-08
 ---
 
 # Ratify v0
@@ -28,6 +28,7 @@ One line, in one of these forms:
 [<label>] definition of *<term>*: <words>
 [<label>] rule, rests on <id>, <id>: <words>
 [<label>] definition of *<term>*, rests on <id>: <words>
+[<label>] rule, rests on <id>, found in <transcript>#L<line>, reshows <proposal id>: <words>
 ```
 
 Examples:
@@ -38,9 +39,12 @@ Examples:
 ```
 
 - **Label:** a whole number written in digits, from 1, unique within the thread. A label is something the operator says aloud, so it is only a number. Two labelled sentences in one thread with the same label are both refused.
-- **The header** is everything before the first `: ` (a colon and a space). The type and the rests-on list hold no colon, so the first `: ` is always the end of the header. The words may hold colons.
+- **The header** is everything before the first `: ` (a colon and a space). Nothing in the header holds a colon, so the first `: ` is always the end of the header. The words may hold colons.
 - **Type:** `rule`, or `definition of *<term>*`, the term being the one the sentence defines.
-- **Rests on:** optional; ids of statements, separated by `, `. `#<label>` is short for a statement ratified earlier in the same thread (section 4 gives ids).
+- **Clauses:** after the type, any of `rests on`, `found in` and `reshows`, each at most once, in any order, each followed by its items separated by `, `. A header with any other clause, or an item holding a space, is not a labelled sentence.
+- **Rests on:** ids of statements. `#<label>` is short for a statement ratified earlier in the same thread (section 4 gives ids).
+- **Found in:** where the sentence was found, when it was not first said in this thread: `<file>#L<line>`, `<file>` being the name, without `.md`, of a committed file in the repository, such as an earlier transcript (`2026-12-06_socrates-ratify-v0#L212`). It is how an audit points at a decision made in prose that no one labelled. The file need not be a transcript the export script wrote: the script checks only that exactly one committed file has that name, that it is unchanged since its last commit, and that it has that line. It does not check that the line says what the sentence says.
+- **Reshows:** ids of proposals open in earlier threads (section 6) that this sentence shows again, reworded or not. A proposal's id is the `id:` in its file.
 - **Words:** everything after the header's `: `, copied exactly as they stand, Markdown included. They hold no `**` (bold) and no backtick; a line that does is refused.
 - **Marked terms:** text between single asterisks, `*term*`. Letters right after the closing asterisk are not part of the term, so a plural is written `*statement*s` and marks `statement`. Terms are compared in lower case: `*Statement*` at the start of a sentence marks `statement`. A definition's own term needs no other definition.
 
@@ -54,9 +58,11 @@ One line, in one of these forms. Keywords are read in any case, and one `.` or `
 | `"<words>" ratify definition of <term>` | `“A thread is one conversation.” Ratify definition of thread.` | ratifies the operator's own words, as the definition of a term |
 | `ratify <label>[, <label>]...` | `ratify 3`, `Ratify 3, 4 and 7.` | ratifies sentences an agent labelled earlier in the thread |
 | `reject <label> [<phrasing>]` | `REJECT 4 a ratified statement never changes` | refuses a labelled sentence; the phrasing, if any, is what the agent answers with (D2) |
+| `"<words>" propose [<type>]` | `"A *widget* waits." propose`, `"A *widget* waits." propose rule` | files the operator's own words as a proposal, not as a ratification |
 
 - **Own words:** the line starts with a quote mark, and the last quote mark in it is followed by ` ratify`. Straight (`"`) and curly (`“ ”`) quotes are both read. The words are everything between the first and the last quote mark, copied exactly: capitals, punctuation and any quote marks inside are kept. `“Bananas are yellow.” Ratify rule.` ratifies `Bananas are yellow.`
-- **The type of own words** is named after `ratify`: `rule`, or `definition of` and the term (asterisks round it, if typed, are dropped; it is compared in lower case). A line that names no type, such as `"bananas are yellow" ratify`, is refused and kept as a proposal (section 6), so an agent can show it back under a label with its type and marked terms.
+- **The type of own words** is named after `ratify`: `rule`, or `definition of` and the term (asterisks round it, if typed, are dropped; it is compared in lower case). A line that names no type, such as `"bananas are yellow" ratify`, is refused and kept as a proposal (section 6), with the refusal in its file.
+- **Propose:** `"<words>" propose`, with a type after it or none, files the words as a proposal on purpose: for a statement whose terms are not yet defined, or one to come back to. Nothing in it is checked but the type, if one is named; a type that is neither `rule` nor `definition of <term>` is refused, and the words are still filed. An agent shows a proposal back later under a label, with `reshows`.
 - **Own words rest on nothing** they do not mark: the line has no place for a rests-on list. Terms the operator types between asterisks are marked, and are checked as in section 2.
 - **Labels in a line:** separated by commas, spaces or `and`. Digits, or the words `one` to `twenty`, which dictation often spells out: `ratify three` ratifies label 3. Each label is one sentence, ruled on by itself.
 - **Order:** a label must have been shown in an agent turn before the ratify line's turn. A label is ruled on once: after it is ratified or rejected, a second `ratify` or `reject` of it is refused, and the first ruling stands. A ratification the script refuses (section 5) is not a ruling, so the label stays open: ratify the definition it lacked, then ratify the label again.
@@ -83,7 +89,9 @@ A ratification is refused when:
 3. it rests on an id that is not in the record (D5, D7);
 4. it marks a term with no definition in the record (D5, D7);
 5. it is a definition of a term the record already defines (D6: the form of supersession is ratified later, as a rule, so v0 refuses this case);
-6. it is an own-words line that names no type, or a labelled sentence whose words hold `**` or a backtick.
+6. it is an own-words line that names no type, or a labelled sentence whose words hold `**` or a backtick;
+7. a place it was `found in` is not exactly one committed, unchanged file of that name, or that file has no such line;
+8. it `reshows` an id that is not a proposal left open in an earlier thread.
 
 ## 6. What the script writes
 
@@ -108,16 +116,26 @@ A ratification is refused when:
   A *statement* MUST NOT change once it is ratified.
   ```
 
+  A sentence with `found in` adds `found_in: [<link>, ...]` after `source`, each a link to the line, pinned to the last commit that changed that file; one with `reshows` adds `reshows: [<proposal id>, ...]`.
+
   A definition has `term:` after `type: definition`. `worded_by` is `operator` or `agent`. `line` is the ratify line, `shown` the labelled sentence's line (agent-worded only). `source` links to the ratify line, pinned to the last commit that changed the transcript; the transcript must be committed and unchanged when the script runs. The date is the turn's (D3, "What a statement has").
-- **A proposal file** for each sentence shown and neither ratified nor rejected, and for each own-words line the script refused, at `<proposed>/<date>/<transcript>-<label>.md` (or `-t<turn>.md`), the date being the day of the turn that showed it. It is in the statement file's form, with `type: none` for own words that named no type, `line` and `source` pointing at the line that showed it, and the reasons any ratification of it was refused:
+- **A proposal file** for each sentence shown and neither ratified nor rejected, for each own-words line filed with `propose`, and for each own-words line the script refused, at `<proposed>/<date>/<transcript>-<label>.md` (or `-t<turn>.md`), the date being the day of the turn that showed it. It is in the statement file's form, with `type: none` for own words that named no type, `line` and `source` pointing at the line that showed it, and the reasons any ratification of it was refused:
 
   ```
   refused:
     - "line 142: marks *thread*, which has no definition in the record"
   ```
 
-  The script rewrites its proposal files on each run, and removes one that a later turn of the same thread ratified or rejected. A file in the proposals' folders that names no transcript is not the script's, and is left alone. Nothing can rest on a proposal (D4); to enter the record, it is shown again in a thread under a label and ratified there. A label shown twice in a thread gives two proposals, `<label>-L<line>`.
+  It carries `found_in:` and `reshows:` as the statement file does; a place that could not be checked is given as written.
+
+  The script rewrites its proposal files on each run, and removes one, saying why, when:
+  - a later turn of the same thread ratified or rejected it;
+  - a sentence in a later thread `reshows` it, whatever is then done with that sentence: the newer showing takes its place, and if it is left open in turn, it is the proposal, carrying `reshows:`;
+  - a statement in the record has exactly its words, and the same type (any type, for own words filed with none). Words that differ by a character are not the same to the script: whether two wordings make the same claim is a judgment, and the script makes none (D7).
+
+  A file in the proposals' folders that names no transcript is not the script's, and is left alone. Nothing can rest on a proposal (D4); to enter the record, it is shown again in a thread under a label and ratified there. A label shown twice in a thread gives two proposals, `<label>-L<line>`.
 - **Order.** Transcripts are read in the order of their first turn's date and time, then by name; each from top to bottom. Git history plays no part, so a shallow clone gives the same result.
+- **Which transcripts.** Those named on the command line, those the record's statements and the script's proposals name, and those a `reshows` points at, found by name, so that what the script writes depends on the transcripts alone and not on which proposal files are there.
 - **Checks (D7)**, on every run and alone with `--check`, which writes nothing: each statement in the record is derived again from its transcript, and must come out the same, word for word, apart from the commit in its link; its commit, where the clone has it, must hold the same line; and every transcript must still match its checksum. `--check` also prints the proposal files that are not up to date, without counting them as a failure: proposals are not the record. If any check fails, the script says which and writes nothing (exit 1).
 
 ## 7. Not in this spec
@@ -136,3 +154,5 @@ The operator approved the agent's recommendation on each, on 2026-12-07:
 5. Ids are taken from the source (section 4).
 
 On 2026-12-07 the operator also retired the `proposals.md` beside each transcript: proposals are filed in dated folders, one file each, pointing at the thread they came from (section 6).
+
+On 2026-12-08 the operator approved four more: the `propose` form for his own words (section 3); `found in`, so a sentence found in an earlier thread points at it (section 2); `reshows`, so a proposal shown again in a later thread is replaced by the newer showing (sections 2 and 6); and taking out a proposal whose exact words are already in the record (section 6).
