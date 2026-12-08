@@ -145,7 +145,12 @@ A ratification is refused when:
 ## 7. Not in this spec
 
 - How a REJECT is answered. The plan's step 3 ratifies it as a rule.
-- Supersession. It needs a form of its own and is left to a ratified rule.
+- Supersession. v0 does not read it: it refuses a second definition of a term (refusal 5), and a header with a `supersedes` clause is not a labelled sentence. The operator has set its form, to be ratified as rules and then built:
+  - a labelled sentence may carry `supersedes <id>`, naming a ratified statement; when it is ratified, it takes that statement's place;
+  - the superseded statement's file leaves the record's folder, which then holds only the ratified statements not superseded; the script still derives it from its transcript on every run, and the new statement's file carries `supersedes: [<id>]` and a link to its ratify line;
+  - a statement that rests on the superseded one by id, or marks the term it defined, stays as it is, and every run lists it until a statement superseding it is ratified;
+  - a statement that supersedes one with the same words is not refused as a repeat;
+  - nothing new may rest on a superseded statement.
 
 ## The five questions, as decided
 

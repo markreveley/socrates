@@ -319,7 +319,17 @@ socrates ratified --record dag/ratified --proposed dag/proposed --check
 
 writes nothing. It derives every ratified statement again from its transcript and fails if any file differs, if a transcript no longer matches its checksum, or if a link's commit doesn't hold its line. It also lists proposed statements whose files are out of date, without failing: they aren't the record.
 
-## 10. Where things are
+## 10. Not built yet: supersession
+
+A ratified statement never changes. To change one, a new statement takes its place: it is *superseded*. The operator has set how, and the script will do it once the rules are ratified (the spec's section 7). Until then, nothing is superseded, and a second definition of a term is refused. How it will work:
+
+- The agent shows the new statement with `supersedes <id>`, naming the ratified statement it replaces. When it is ratified, the old statement's file leaves `dag/ratified/`, so the folder holds only what is in force, and a clone with no history shows the current rules and nothing else.
+- Nothing is lost. The old statement's words are still in its transcript, which is never edited, and the script derives it from there on every run. The new statement's file says `supersedes: [<id>]` and links to the old one's ratify line.
+- What was built on the old one stays, and is listed. Say *B* rests on *X*, and *X* is superseded by *X′*. *B* stays in the record, unchanged, and every run prints a line saying *B* rests on *X*, superseded by *X′*, until a statement superseding *B*, resting on *X′*, is ratified. The same goes for every statement that marks the term a superseded definition defined: its words now mean what the new definition says, so it is listed for review too.
+- Showing *B* again with the same words, to rest it on *X′*, is not refused as a repeat, because it supersedes *B*.
+- Nothing new may rest on a superseded statement.
+
+## 11. Where things are
 
 - The record: the archive repo's `dag/ratified/<transcript>/<label>.md`.
 - Proposed statements: the archive repo's `dag/proposed/<date>/<transcript>-<label>.md`. The same folders hold the nodes socrates' earlier commands wrote; they name no transcript, and the script leaves them alone.
