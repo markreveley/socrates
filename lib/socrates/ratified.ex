@@ -20,7 +20,7 @@ defmodule Socrates.Ratified do
   @agent_heading ~r/^## Claude$/
   @checksum ~r/^- turns: sha256:([0-9a-f]{64})$/m
   @labelled ~r/^\[([1-9][0-9]*)\] (rule|definition of \*([^*:]+)\*)((?:, [^:]*)?): (.*)$/u
-  @own ~r/^["“”](.*)["“”] (ratify|propose)(?: (.+))?$/iu
+  @own ~r/^["“”](.*)["“”] (ratify|propose)(?: ([^"“”]+))?$/iu
   @found_ref ~r/^([^#\s]*)#L([1-9][0-9]*)$/
   @ratify ~r/^ratify (.+)$/i
   @reject ~r/^reject (\S+)(?: (.*))?$/i

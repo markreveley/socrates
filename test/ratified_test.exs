@@ -422,6 +422,12 @@ defmodule Socrates.RatifiedTest do
     assert proposal(dir, "2026-12-07", "t1") =~ "neither rule nor definition"
   end
 
+  test "a quote mark after ratify means the line is not a ratify line: the operator quoting the agent", %{tmp_dir: dir} do
+    {0, out, _} = run_one(dir, [{:user, "2026-12-07 09:26", "\"An untyped \"…\" ratify would still be refused, with the refusal on file.\" - meaning, filed as proposed?"}])
+    refute out =~ "refused"
+    assert proposals(dir) == ""
+  end
+
   test "own words with ratify and no type are refused, filed, and the refusal names propose", %{tmp_dir: dir} do
     {0, out, _} = run_one(dir, [{:user, "2026-12-07 09:26", "\"A widget MAY wait.\" ratify"}])
     assert out =~ "propose"
