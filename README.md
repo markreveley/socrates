@@ -112,6 +112,7 @@ ratification.
 | [0007](plans/0007-authoring-and-the-dag.md) | writing statements directly; one record with artifact-dag | in force and built; its record commands are superseded by the plan below |
 | [0008](plans/0008-types-and-records.md) | which program owns the node types; a record for each repo | proposed; set aside by the plan below |
 | [ratified-in-threads](md/plans/2026-12-06-ratified-in-threads/ratified-in-threads.md) | a record built only from the operator's ratifications in threads, read by a script | **accepted; the script is built (`socrates ratified`), nothing ratified yet** |
+| [openspec-layer](md/plans/2026-12-12-openspec-layer/openspec-layer.md) | socrates beneath OpenSpec: decisions ratified in threads, OpenSpec changes composed from them, a trace check between | proposed |
 
 Canon (operator-authored, verbatim, annotated):
 [purpose](canon/purpose.md) ·
