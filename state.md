@@ -1,6 +1,6 @@
 ---
 type: handoff
-updated: 2026-12-08
+updated: 2026-12-12
 ---
 
 # State
@@ -15,6 +15,7 @@ updated: 2026-12-08
 - A work review of the record commands, kept in the archive repo, found defects in them by running and reading this repo at `0c6c59e`. None is filed in `md/issues/`: the plan in the next line supersedes the commands they are in.
 - The plan [`ratified-in-threads`](md/plans/2026-12-06-ratified-in-threads/ratified-in-threads.md) is accepted, and its steps 1 and 2 are done. Under it a statement enters a record only when the operator ratifies its exact words in a thread, and a script creates its file from the transcript. Nothing is ratified under it yet, and no record has been written with it.
 - The form of the ratify line and of a labelled sentence is [`spec/ratify-v0.md`](spec/ratify-v0.md), approved by the operator, with the agent's recommendation on each of its five questions and four additions. The script is `socrates ratified` (`lib/socrates/ratified.ex`). It reads only a transcript whose turns match the `- turns: sha256:` checksum that agent-files' export script writes. It writes the record's statement files, and one proposal file per sentence left open, in dated folders. The operator files his own words as a proposal with `propose`; a labelled sentence may carry `found in` (where it was decided, when not where it is shown: an earlier thread's line, or quoted words from earlier in the same thread) and `reshows` (the proposal it shows again, which it then replaces); a proposal whose exact words are in the record is taken out. [`docs/06-ratifying-in-threads.md`](docs/06-ratifying-in-threads.md) explains all of it from the ground up, with two sample threads run end to end.
+- The plan [`openspec-layer`](md/plans/2026-12-12-openspec-layer/openspec-layer.md) is proposed, not accepted: OpenSpec as the workflow and the ledger of behaviour, socrates beneath its drafts, a trace check between them. Nothing in it is built.
 - The record commands of plan 0007 are superseded by the plan, and stay in the program, unchanged.
 - The repo is laid out from repo-template in part: the root files and `md/` with its six folders exist, and the older documents are in `spec/`, `plans/`, `docs/` and `canon/` at the root. repo-template's layout check reports two things: `operator_next_steps.md` at the root, and no `md/governance/ARCHITECTURE.md`.
 - `operator_next_steps.md` is an advisory list for running the store commands on real prose. It is not the next list.
