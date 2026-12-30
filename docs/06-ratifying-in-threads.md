@@ -16,22 +16,34 @@ The operator's record holds only sentences the operator ratified, word for word,
 
 ## 2. Words
 
-These words are about to be defined by ratification, in the first ratification thread; until then this guide uses them as below, and it will be brought in line with whatever is ratified.
+The operator has ratified a definition of each word in the first table; it is given here in the record's words, exactly. The words in the second table are not defined in the record yet, and this guide uses them as it says.
 
-| word | means |
+| word | ratified definition |
 |---|---|
-| **thread** | One conversation between the operator and an agent. |
-| **transcript** | The thread written to a file by agent-files' export script, with a checksum of its turns so any later edit is detected. The script reads nothing else. |
-| **statement** | A sentence with a type, *rule* or *definition*, at any stage of its life. |
+| **thread** | A *thread* is one conversation between the operator and an agent. |
+| **transcript** | A *transcript* is the saved file of a thread: the turns of the operator and the agent, without the agent's tool calls. |
+| **statement** | A *statement* is a sentence with a type, such as rule or definition, whether or not it has been ratified. |
+| **term** | A *term* is a word or phrase that a statement marks with single asterisks, to say that it has the meaning a definition gives it. |
+| **claim** | A *claim* is what a statement says, apart from its words: two statements in different words can make the same claim. |
+| **ratify** | To *ratify* a statement is, for the operator, to accept its exact words in a thread, in the form the script reads. |
+| **reject** | To *reject* a statement is, for the operator, to refuse it in the thread that showed it, in the form the script reads. |
+| **proposed statement** | A *proposed statement* is a statement the operator has neither ratified nor rejected. |
+| **ratified statement** | A *ratified statement* is a statement the operator has ratified. |
+| **rejected statement** | A *rejected statement* is a statement the operator has rejected. |
+| **superseded statement** | A *superseded statement* is a ratified statement whose place a later ratified statement has taken. |
+| **record** | The *record* is the set of ratified statements that are not superseded. |
+| **operator** | The *operator* is the person who directs the agents and whose decisions the record holds. |
+| **agent** | An *agent* is an AI model that does work for the operator. |
+| **turn** | A *turn* is everything the operator or the agent says in a thread before the other speaks. |
+| **rule** | A *rule* is a statement that says what MUST, MUST NOT or MAY happen. |
+| **definition** | A *definition* is a statement that says what a term means. |
+
+| word | as this guide uses it |
+|---|---|
 | **labelled sentence** | How an agent shows a statement in a thread: a line starting `[3]`, a number in brackets. The number is its **label**. |
 | **ratify line** | A line the operator writes to rule on statements: `ratify 3`, `REJECT 3`, or own words in quotes. |
-| **proposed statement** | A statement no one has ruled on yet: shown and not ratified or rejected, or filed on purpose with `propose`. "Proposal" means the same, and survives in file and command names. |
-| **ratified statement** | A statement the operator ratified. Only these are in the record. |
-| **rejected statement** | A statement the operator rejected. Nothing is filed for it; the transcript keeps it. |
-| **superseded statement** | A ratified statement that a later ratified statement takes the place of (section 10; not built yet). |
-| **the record** | The ratified statements not superseded, one file each, in the archive repo's `dag/ratified/`. |
-| **claim** | What a statement says, apart from its words. Two statements with different words can make the same claim. |
-| **term** | A word a statement marks with single asterisks, `*record*`, as defined elsewhere in the record. |
+
+What the script adds to these, from the spec: it reads only a transcript that agent-files' export script wrote, with a checksum of its turns, so any later edit is detected. "Proposal" means a proposed statement, and survives in file and command names; one is also filed on purpose with `propose`. Nothing is filed for a rejected statement: the transcript keeps it. The record is kept one file per statement, in the archive repo's `dag/ratified/`. Supersession is not built yet (section 10).
 
 ## 3. The life of a statement
 
