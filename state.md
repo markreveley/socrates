@@ -1,6 +1,6 @@
 ---
 type: handoff
-updated: 2026-12-12
+updated: 2026-12-30
 ---
 
 # State
@@ -13,7 +13,7 @@ updated: 2026-12-12
 - `mix test`: 164 tests pass on Elixir 1.20.5 and Erlang/OTP 28. 17 of them, in `test/authored_test.exs`, are the record commands'; they call `Socrates.RecordCLI` and do not go through the command line. 49, in `test/ratified_test.exs`, are `socrates ratified`'s; each runs the command in a separate process, through the escript's entry point, in a git repository made for the test.
 - From the command line, `socrates reject <id>` runs the store command and fails outside a store. `socrates rule` can reject a record's statement.
 - A work review of the record commands, kept in the archive repo, found defects in them by running and reading this repo at `0c6c59e`. None is filed in `md/issues/`: the plan in the next line supersedes the commands they are in.
-- The plan [`ratified-in-threads`](md/plans/2026-12-06-ratified-in-threads/ratified-in-threads.md) is accepted, and its steps 1 and 2 are done. Under it a statement enters a record only when the operator ratifies its exact words in a thread, and a script creates its file from the transcript. Nothing is ratified under it yet, and no record has been written with it.
+- The plan [`ratified-in-threads`](md/plans/2026-12-06-ratified-in-threads/ratified-in-threads.md) is accepted, and its steps 1 and 2 are done. Under it a statement enters a record only when the operator ratifies its exact words in a thread, and a script creates its file from the transcript. The record, in the archive repo's `dag/ratified/`, holds 17 definitions, each marking only its own term: thread, transcript, statement, term, claim, ratify, reject, proposed, ratified, rejected and superseded statement, record, operator, agent, turn, rule and definition. Section 2 of `docs/06-ratifying-in-threads.md` gives them word for word. No rule is ratified yet.
 - The form of the ratify line and of a labelled sentence is [`spec/ratify-v0.md`](spec/ratify-v0.md), approved by the operator, with the agent's recommendation on each of its five questions and four additions. The script is `socrates ratified` (`lib/socrates/ratified.ex`). It reads only a transcript whose turns match the `- turns: sha256:` checksum that agent-files' export script writes. It writes the record's statement files, and one proposal file per sentence left open, in dated folders. The operator files his own words as a proposal with `propose`; a labelled sentence may carry `found in` (where it was decided, when not where it is shown: an earlier thread's line, or quoted words from earlier in the same thread) and `reshows` (the proposal it shows again, which it then replaces); a proposal whose exact words are in the record is taken out. [`docs/06-ratifying-in-threads.md`](docs/06-ratifying-in-threads.md) explains all of it from the ground up, with two sample threads run end to end.
 - The plan [`openspec-layer`](md/plans/2026-12-12-openspec-layer/openspec-layer.md) is proposed, not accepted: OpenSpec as the workflow and the ledger of behaviour, socrates beneath its drafts, a trace check between them. Nothing in it is built.
 - The record commands of plan 0007 are superseded by the plan, and stay in the program, unchanged.

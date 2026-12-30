@@ -1,15 +1,14 @@
 ---
 type: handoff
-updated: 2026-12-12
+updated: 2026-12-30
 ---
 
 # Next
 
 > The ordered list of what's next, and nothing else. What is true now is in `state.md`. The first open step is mirrored in the archive repo's repo manifest: change this file with `/update-next`, or run it after a hand edit (repo-template R30). A step names an analysis in the archive repo at most in words, never by link (repo-template R40).
 
-1. **(operator, with an agent)** Ratify the first statements in a thread (the plan's step 3). The forms are in `spec/ratify-v0.md`, and `docs/06-ratifying-in-threads.md` explains them with examples. In groups, each followed by the ratify line to write:
-   - definitions that mark only their own term first: thread, transcript, statement (a sentence with a type, rule or definition, at any stage), proposed, ratified, rejected and superseded statement, record (the ratified statements not superseded), claim (what a statement says, apart from its words), term, ratify, reject;
-   - the plan's D1 to D9 as rules, and the archive repo's rules for the record (its POLICY P25 to P28, PROCEDURE PROC-5);
+1. **(operator, with an agent)** Ratify the rest of the first statements in a thread (the plan's step 3). The definitions are ratified; what is left are rules, which may mark only terms the record defines. The forms are in `spec/ratify-v0.md`, and `docs/06-ratifying-in-threads.md` explains them with examples. In groups, each followed by the ratify line to write:
+   - the plan's D1 to D9 as rules, and the archive repo's rules for the record (its POLICY P25 to P28, PROCEDURE PROC-5), among them two the operator has asked for: ratifications are read only from a transcript whose checksum matches its turns; a ratification the script refuses does not count as one;
    - the proposed statement "No two statements in the record make the same claim", shown again with `reshows` as three rules: the intent; the script refusing a repeat of a ratified statement's exact words and type, unless it supersedes it; a review agent showing pairs that make the same claim, for the operator to rule on;
    - supersession, as the spec's section 7 sets it.
 
