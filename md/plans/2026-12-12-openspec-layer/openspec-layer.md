@@ -40,7 +40,7 @@ It builds on [ratified-in-threads](../2026-12-06-ratified-in-threads/ratified-in
 - **Q3. The glossary.** A file beside `openspec/specs/` that OpenSpec does not read, or a spec of its own. A spec of its own has to meet OpenSpec's form (each requirement holds SHALL or MUST and at least one scenario), which a definition does not.
 - **Q4. Rules that say only MAY.** OpenSpec's validator warns on a requirement with neither SHALL nor MUST, and `--strict` fails it. Either such rules are written another way, or the project validates without `--strict`.
 - **Q5. What stays of socrates outside software.** The store commands, `intake`, the six types, and plan 0003's measurements and plan 0006's canary. OpenSpec has no use for reasoning about anything but a system's behavior; these are kept as their own tool, or frozen.
-- **Q6. Where the record lives.** The archive repo's `dag/ratified/`, one record for every project (`next.md` step 1), or a record in each project beside its `openspec/`. The trace check needs to read it from the project.
+- **Q6. Where the record lives.** The archive repo's `dag/ratified/`, one record for every project (item 1 of [the issue on the first rules](../../issues/2027-01-01-ratify-the-first-rules.md)), or a record in each project beside its `openspec/`. The trace check needs to read it from the project.
 
 ## Steps
 
@@ -49,10 +49,10 @@ It builds on [ratified-in-threads](../2026-12-06-ratified-in-threads/ratified-in
 3. **(operator)** Answer Q1 to Q4 and Q6 from what the trial showed.
 4. **(agent)** Build the trace check (D6) against those answers, each check with a test shown failing first.
 5. **(agent)** Write the custom schema and the lifecycle trigger, and walk one change through them end to end.
-6. **(agent)** Once supersession is built in `socrates ratified` (`next.md` step 2), let the trace check accept `MODIFIED` and `REMOVED` as D7 sets.
+6. **(agent)** Once supersession is built in `socrates ratified` (item 2 of [the issue on the first rules](../../issues/2027-01-01-ratify-the-first-rules.md)), let the trace check accept `MODIFIED` and `REMOVED` as D7 sets.
 7. **(operator)** Answer Q5, and with it decide plans 0003, 0006, 0007 and 0008 and the store commands. Then the repo's layout and `README.md` follow.
 
-`next.md` step 1, ratifying the first statements, comes first either way: what it ratifies is the material this plan composes from.
+Item 1 of [the issue on the first rules](../../issues/2027-01-01-ratify-the-first-rules.md), ratifying them, comes first either way: what it ratifies is the material this plan composes from.
 
 ## Not in this plan
 
