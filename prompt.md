@@ -1,8 +1,8 @@
 # Prompt for the next ratification thread
 
-Paste this to start the thread that does step 1 of `next.md`.
+Paste this to start the thread that does item 1 of [the issue on the first rules](md/issues/2027-01-01-ratify-the-first-rules.md).
 
-/start in socrates. This thread does step 1 of next.md: ratify the rules, starting with the plan's D1 to D9.
+/start in socrates. This thread does item 1 of md/issues/2027-01-01-ratify-the-first-rules.md: ratify the rules, starting with the plan's D1 to D9.
 
 Before you show me anything:
 1. Check this session's log is on disk: `ls ~/.claude/projects/*/$CLAUDE_CODE_SESSION_ID.jsonl`. If it isn't, stop and tell me.

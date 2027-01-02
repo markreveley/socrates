@@ -1,11 +1,11 @@
 ---
 type: handoff
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # State
 
-> What is true now, and nothing else: no history (git has it) and no next steps (`next.md`). `/end` rewrites this file (repo-template R30).
+> What is true now, and nothing else: no history (git has it) and no next steps (repo-template R30). `/end` rewrites this file (repo-template R30).
 
 ## Now
 
@@ -18,7 +18,7 @@ updated: 2026-12-30
 - The plan [`openspec-layer`](md/plans/2026-12-12-openspec-layer/openspec-layer.md) is proposed, not accepted: OpenSpec as the workflow and the ledger of behaviour, socrates beneath its drafts, a trace check between them. Nothing in it is built.
 - The record commands of plan 0007 are superseded by the plan, and stay in the program, unchanged.
 - The repo is laid out from repo-template in part: the root files and `md/` with its six folders exist, and the older documents are in `spec/`, `plans/`, `docs/` and `canon/` at the root. repo-template's layout check reports two things: `operator_next_steps.md` at the root, and no `md/governance/ARCHITECTURE.md`.
-- `operator_next_steps.md` is an advisory list for running the store commands on real prose. It is not the next list.
+- `operator_next_steps.md` is an advisory list for running the store commands on real prose. It is not a list of what to do next.
 - git: committed and pushed to `main`.
 
 ## Environment facts
