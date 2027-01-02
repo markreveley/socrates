@@ -6,6 +6,7 @@ Waits on the operator:
 
 - [Ratify the first rules, then build supersession](2027-01-01-ratify-the-first-rules.md)
 - [Rule on the plan openspec-layer, and on plans 0007 and 0008](2027-01-01-rule-on-the-open-plans.md)
+- [Run the store's loop on real prose, or drop the plan to](2027-01-02-run-the-loop-on-real-prose.md)
 
 Waits on an agent:
 

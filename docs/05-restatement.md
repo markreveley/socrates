@@ -18,6 +18,10 @@ companion: >
 
 # Restatement — the operator's mirror
 
+> `operator_next_steps.md`, which this document cites by that name, is now the plan
+> [run-the-loop-on-real-prose](../md/plans/2026-08-05-run-the-loop-on-real-prose/run-the-loop-on-real-prose.md).
+> Its section numbers are unchanged.
+
 ## 0. The prompt, verbatim
 
 Operator message, 2026-08-05, received against this repo. Everything inside

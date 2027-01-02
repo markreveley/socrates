@@ -1,6 +1,6 @@
 ---
 type: handoff
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 
 # State
@@ -17,8 +17,8 @@ updated: 2027-01-01
 - The form of the ratify line and of a labelled sentence is [`spec/ratify-v0.md`](spec/ratify-v0.md), approved by the operator, with the agent's recommendation on each of its five questions and four additions. The script is `socrates ratified` (`lib/socrates/ratified.ex`). It reads only a transcript whose turns match the `- turns: sha256:` checksum that agent-files' export script writes. It writes the record's statement files, and one proposal file per sentence left open, in dated folders. The operator files his own words as a proposal with `propose`; a labelled sentence may carry `found in` (where it was decided, when not where it is shown: an earlier thread's line, or quoted words from earlier in the same thread) and `reshows` (the proposal it shows again, which it then replaces); a proposal whose exact words are in the record is taken out. [`docs/06-ratifying-in-threads.md`](docs/06-ratifying-in-threads.md) explains all of it from the ground up, with two sample threads run end to end.
 - The plan [`openspec-layer`](md/plans/2026-12-12-openspec-layer/openspec-layer.md) is proposed, not accepted: OpenSpec as the workflow and the ledger of behaviour, socrates beneath its drafts, a trace check between them. Nothing in it is built.
 - The record commands of plan 0007 are superseded by the plan, and stay in the program, unchanged.
-- The repo is laid out from repo-template in part: the root files and `md/` with its six folders exist, and the older documents are in `spec/`, `plans/`, `docs/` and `canon/` at the root. repo-template's layout check reports two things: `operator_next_steps.md` at the root, and no `md/governance/ARCHITECTURE.md`.
-- `operator_next_steps.md` is an advisory list for running the store commands on real prose. It is not a list of what to do next.
+- The repo is laid out from repo-template in part: the root files and `md/` with its six folders exist, and the older documents are in `spec/`, `plans/`, `docs/` and `canon/` at the root. repo-template's layout check reports two things: `prompt.md` at the root, and no `md/governance/ARCHITECTURE.md`.
+- The plan [`run-the-loop-on-real-prose`](md/plans/2026-08-05-run-the-loop-on-real-prose/run-the-loop-on-real-prose.md) is proposed, not accepted: an agent's advice to run the store commands' loop live on real prose. It was `operator_next_steps.md` at the root. None of it has been done, and its steps are in an issue that waits on the operator, whose first step is whether it is still to be done.
 - git: committed and pushed to `main`.
 
 ## Environment facts

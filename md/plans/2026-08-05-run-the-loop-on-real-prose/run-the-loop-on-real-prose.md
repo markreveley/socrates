@@ -1,10 +1,10 @@
----
-title: "Operator next steps — running the loop on real prose"
-status: advisory — agent-filed, follow-up to plans/0001-post-build-review.md and docs/04-transfer-study.md; nothing here is ratified, and only the operator can walk it
-date: 2026-08-05
----
+# Plan: run the loop on real prose
 
-# Next steps
+> Status: proposed · 2027-01-02
+
+This was `operator_next_steps.md` at the root until 2027-01-02. An agent filed it on 2026-08-05 as advice, a follow-up to `plans/0001-post-build-review.md` and `docs/04-transfer-study.md`. Nothing in it is ratified, and only the operator can walk it. It is about the store commands, and it is older than the plan [ratified-in-threads](../2026-12-06-ratified-in-threads/ratified-in-threads.md), under which the record is built from the operator's ratifications in threads. Below the line it is as it was written, so its test count and its "week one" are of that date. Whether it is still to be walked is the first question of [the issue that holds its steps](../../issues/2027-01-02-run-the-loop-on-real-prose.md).
+
+---
 
 The recommendation in one line: **stop building and run the live loop on
 dense prose you actually need to understand.** The system is verified —
